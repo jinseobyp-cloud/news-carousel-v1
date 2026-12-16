@@ -125,16 +125,6 @@ def export_all(bible_path: Path) -> Path:
         prof = load_local_profile()
         brand_esc = _html.escape(prof.get("brand_label") or prof.get("channel_handle", "").lstrip("@") or "your_brand_name")
         aspect_ratio_css = "4/5"
-        first_slide = out_dir / "slide_01.jpg"
-        if first_slide.exists():
-            try:
-                from PIL import Image as _PILImage
-                with _PILImage.open(first_slide) as _im0:
-                    _w0, _h0 = _im0.size
-                if _w0 > 0 and _h0 > 0:
-                    aspect_ratio_css = f"{_w0}/{_h0}"
-            except Exception:
-                pass
         preview_html = f"""<!doctype html>
 <html lang="ko">
 <head>

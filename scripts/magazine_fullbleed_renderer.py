@@ -119,9 +119,10 @@ def _load_slide_background_with_mode(
     card_h: int = CARD_H,
 ) -> Tuple[Image.Image, str, int]:
     """
-    100% 풀블리드(cover) 배경 생성 — 검은 빈 공간 0%, 블러 액자 0%, 인물 잘림 0%.
-    - 단일 이미지는 face_guard.render_face_aware_cover로 상단 70% 안에 모든 얼굴이 들도록 채움.
-    - 비교 이미지 2장은 좌우 50:50 세로 분할 풀블리드(각 절반 영역에 face_guard 적용).
+    1080x1350 (4:5) 전용 100% 풀블리드 배경 생성:
+    - 단일 이미지: face_guard.render_face_aware_cover로 얼굴 X중심 추적 + 머리 위 여백 확보
+    - 2장 조합: 가로 와이드 2장은 상하 2단 분할(1080x675 + 1080x675, 3px 흰색 가로선),
+                세로 인물 2장은 좌우 2분할(540x1350 + 540x1350, 3px 흰색 세로선)
     """
     paths_raw: List[str] = []
     if isinstance(slide.get("image_paths"), list) and slide["image_paths"]:
@@ -139,22 +140,17 @@ def _load_slide_background_with_mode(
             resolved.append(found)
 
     if len(resolved) >= 2:
-        half_w = card_w // 2
-        left_im = face_guard.render_face_aware_cover(Image.open(resolved[0]).convert("RGB"), half_w, card_h)
-        right_im = face_guard.render_face_aware_cover(Image.open(resolved[1]).convert("RGB"), card_w - half_w, card_h)
-        canvas = Image.new("RGB", (card_w, card_h))
-        canvas.paste(left_im, (0, 0))
-        canvas.paste(right_im, (half_w, 0))
-        d = ImageDraw.Draw(canvas)
-        d.line([(half_w, 0), (half_w, card_h)], fill=(255, 255, 255), width=2)
-        return canvas, "collage", card_h
+        with Image.open(resolved[0]) as s1, Image.open(resolved[1]) as s2:
+            split_mode = str(slide.get("split_mode") or "auto")
+            canvas = face_guard.render_split_pair_4x5(s1.convert("RGB"), s2.convert("RGB"), split_mode=split_mode)
+        return canvas, "split", CARD_H
 
     if len(resolved) == 1:
         with Image.open(resolved[0]) as src:
             rgb = src.convert("RGB")
-            return face_guard.render_face_aware_cover(rgb, card_w=card_w, card_h=card_h), "fullbleed", card_h
+            return face_guard.render_face_aware_cover(rgb, target_w=CARD_W, target_h=CARD_H), "fullbleed", CARD_H
 
-    return _make_fallback_bg(card_w, card_h, fallback_idx), "fallback", card_h
+    return _make_fallback_bg(CARD_W, CARD_H, fallback_idx), "fallback", CARD_H
 
 
 def _load_slide_background(slide: dict, base_dir: Path, fallback_idx: int = 0) -> Image.Image:
@@ -162,10 +158,10 @@ def _load_slide_background(slide: dict, base_dir: Path, fallback_idx: int = 0) -
     return bg
 
 
-def _apply_bottom_gradient(img: Image.Image, start_ratio: float = 0.72, max_alpha: int = 135) -> Image.Image:
+def _apply_bottom_gradient(img: Image.Image, start_ratio: float = 0.58, max_alpha: int = 225) -> Image.Image:
     """
-    맨 아래 28% 구간(y: 0.72*H ~ 1.0*H)에만 옅은 검은색 선형 그라데이션(최대 불투명도 55% 이하, alpha<=140)을 적용합니다.
-    사진 위쪽 72% 이상은 단 1%도 어둡게 덮지 않고 원본 밝기 그대로 유지합니다.
+    하단 텍스트 가독성을 위한 자연스러운 검은색 선형 그라데이션 적용.
+    상단 사진은 원래 색감 그대로 선명하게 살립니다.
     """
     w, h = img.size
     start_y = int(round(h * start_ratio))
@@ -176,7 +172,7 @@ def _apply_bottom_gradient(img: Image.Image, start_ratio: float = 0.72, max_alph
     for y in range(start_y, h):
         t = (y - start_y) / span
         eased = t ** 1.25
-        a = int(round(min(140, max_alpha) * min(1.0, eased)))
+        a = int(round(max_alpha * min(1.0, eased)))
         spx[0, y] = (8, 9, 12, a)
     grad = strip.resize((w, h), Image.Resampling.NEAREST)
 
@@ -398,44 +394,34 @@ def _render_cover(
     card_w: int = CARD_W,
     card_h: int = CARD_H,
 ) -> Image.Image:
-    """1장: 표지 카드 (magazine_cover) — 100% 풀블리드 + 하단 28% 옅은 그라데이션."""
+    """1장: 표지 카드 (magazine_cover, 1080x1350 4:5 고정)."""
     bg, _, _ = _load_slide_background_with_mode(
-        slide, base_dir, fallback_idx=0, card_w=card_w, card_h=card_h
+        slide, base_dir, fallback_idx=0, card_w=CARD_W, card_h=CARD_H
     )
-    canvas = _apply_bottom_gradient(bg, start_ratio=0.72, max_alpha=135)
-    canvas = _apply_subtle_top_scrim(canvas, height=110, max_alpha=70)
+    canvas = _apply_bottom_gradient(bg, start_ratio=0.58, max_alpha=225)
+    canvas = _apply_subtle_top_scrim(canvas, height=130, max_alpha=90)
     draw = ImageDraw.Draw(canvas)
 
-    pad_x = 64 if card_h == 720 else 70
-    max_w = card_w - pad_x * 2
+    pad_x = 70
+    max_w = CARD_W - pad_x * 2
 
     # 우측 상단 사진 출처 표기
     _draw_top_right_credit(canvas, slide)
 
-    # 제목 (Pretendard ExtraBold — 720px 가로 카드에서는 아담하게 46px 이하, 글자 외곽 그림자 강화)
+    # 제목 (Pretendard ExtraBold)
     title_text = _strip_markup(slide.get("headline") or bible.get("title") or "")
-    if card_h == 720:
-        base_sz = 46
-        shrink_sizes = (42, 38, 34)
-    elif card_h == 1080:
-        base_sz = 62
-        shrink_sizes = (56, 50, 44)
-    else:
-        base_sz = 74
-        shrink_sizes = (66, 58, 50)
-
-    f_title = _load_pretendard("ExtraBold", base_sz)
+    f_title = _load_pretendard("ExtraBold", 74)
     lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
-    for sz in shrink_sizes:
+    for sz in (66, 58, 50):
         if lines and lines[-1].endswith("…"):
             f_title = _load_pretendard("ExtraBold", sz)
-            lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=3 if sz <= shrink_sizes[1] else 2)
+            lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=3 if sz <= 58 else 2)
 
-    line_step = int(round(f_title.size * 1.22))
+    line_step = int(round(f_title.size * 1.24))
     title_block_h = len(lines) * line_step - (line_step - f_title.size)
 
-    footer_y = 678 if card_h == 720 else (1012 if card_h == 1080 else 1265)
-    title_bottom = footer_y - (46 if card_h == 720 else 74)
+    footer_y = 1265
+    title_bottom = 1170
     title_top = title_bottom - title_block_h
 
     cy = title_top
@@ -459,18 +445,20 @@ def _render_body(
     card_w: int = CARD_W,
     card_h: int = CARD_H,
 ) -> Image.Image:
-    """중간 본문 카드 (magazine_body) — 100% 풀블리드 + 하단 28% 옅은 그라데이션."""
+    """중간 본문 카드 (magazine_body, 1080x1350 4:5 고정) — 좌상단 원형 로고 + 우상단 ©출처 + 하단 소제목/본문 + 하단 중앙 로고."""
     bg, _, _ = _load_slide_background_with_mode(
-        slide, base_dir, fallback_idx=idx, card_w=card_w, card_h=card_h
+        slide, base_dir, fallback_idx=idx, card_w=CARD_W, card_h=CARD_H
     )
-    canvas = _apply_bottom_gradient(bg, start_ratio=0.72, max_alpha=135)
-    canvas = _apply_subtle_top_scrim(canvas, height=110, max_alpha=65)
+    canvas = _apply_bottom_gradient(bg, start_ratio=0.58, max_alpha=225)
+    canvas = _apply_subtle_top_scrim(canvas, height=130, max_alpha=85)
     draw = ImageDraw.Draw(canvas)
 
+    # 좌측 상단 공식 원형 채널 로고
+    _paste_logo_scaled(canvas, mg_path, target_h=50, pos=(60, 34), opacity=0.95)
     _draw_top_right_credit(canvas, slide)
 
-    pad_x = 64 if card_h == 720 else 75
-    max_w = card_w - pad_x * 2
+    pad_x = 75
+    max_w = CARD_W - pad_x * 2
 
     raw_hl = _strip_markup(slide.get("headline") or "").strip()
     raw_sub = _strip_markup(slide.get("subtext") or "").strip()
@@ -488,50 +476,35 @@ def _render_body(
     title_text = " ".join(raw_hl.split())
     meta_text = " ".join(_strip_markup(slide.get("hero_stat") or slide.get("kicker") or slide.get("date_label") or "").split())
 
-    if card_h == 720:
-        f_title = _load_pretendard("Bold", 28)
-        f_meta = _load_pretendard("SemiBold", 20)
-        f_body = _load_pretendard("Light", 20)
-        body_max_lines = 2
-        title_shrink = (25, 22)
-        body_shrink = 18
-    elif card_h == 1080:
-        f_title = _load_pretendard("Bold", 38)
-        f_meta = _load_pretendard("SemiBold", 24)
-        f_body = _load_pretendard("Light", 27)
-        body_max_lines = 3
-        title_shrink = (34, 30)
-        body_shrink = 24
-    else:
-        f_title = _load_pretendard("Bold", 44)
-        f_meta = _load_pretendard("SemiBold", 26)
-        f_body = _load_pretendard("Light", 30)
-        body_max_lines = 3
-        title_shrink = (38, 34)
-        body_shrink = 27
+    f_title = _load_pretendard("Bold", 44)
+    f_meta = _load_pretendard("SemiBold", 26)
+    f_body = _load_pretendard("Light", 30)
+    body_max_lines = 3
+    title_shrink = (38, 34)
+    body_shrink = 27
 
     body_text = " ".join(raw_sub.split())
     body_lines = _wrap_lines(draw, body_text, f_body, max_w, max_lines=body_max_lines) if body_text else []
     if body_lines and body_lines[-1].endswith("…"):
         f_body = _load_pretendard("Light", body_shrink)
         body_lines = _wrap_lines(draw, body_text, f_body, max_w, max_lines=body_max_lines + 1)
-    body_step = int(round(f_body.size * 1.36))
+    body_step = int(round(f_body.size * 1.44))
     body_block_h = len(body_lines) * body_step - (body_step - f_body.size) if body_lines else 0
 
-    title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=1 if card_h == 720 else 2)
+    title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
     if title_lines and title_lines[-1].endswith("…"):
         f_title = _load_pretendard("Bold", title_shrink[0])
         title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
     if title_lines and title_lines[-1].endswith("…"):
         f_title = _load_pretendard("Bold", title_shrink[1])
-        title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2 if card_h == 720 else 3)
-    title_step = int(round(f_title.size * 1.24))
+        title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=3)
+    title_step = int(round(f_title.size * 1.26))
     title_block_h = len(title_lines) * title_step - (title_step - f_title.size) if title_lines else 0
 
-    mini_y = 688 if card_h == 720 else (1034 if card_h == 1080 else 1295)
-    body_bottom = mini_y - (38 if card_h == 720 else 64)
+    mini_y = 1295
+    body_bottom = 1218
     body_top = body_bottom - body_block_h
-    title_y = (body_top - (10 if card_h == 720 else 18) - title_block_h) if body_lines else (body_bottom - title_block_h - 8)
+    title_y = (body_top - 18 - title_block_h) if body_lines else (body_bottom - title_block_h - 10)
 
     ty = title_y
     for tln in title_lines:
@@ -550,12 +523,12 @@ def _render_body(
         _draw_shadow_text(canvas, (pad_x, cy), ln, f_body, BODY_COL, shadow_offset=(0, 2), shadow_blur=7, shadow_alpha=175)
         cy += body_step
 
-    mini_h = 34 if card_h == 720 else 44
+    mini_h = 44
     _paste_logo_scaled(
         canvas,
         mg_path,
         target_h=mini_h,
-        pos=(card_w // 2 - mini_h // 2, mini_y - mini_h // 2),
+        pos=(CARD_W // 2 - mini_h // 2, mini_y - mini_h // 2),
         opacity=0.95,
     )
 
@@ -629,51 +602,47 @@ def _render_ending(
     channel_ko = prof.get("channel_name_ko") or cfg.get("channel_name_ko") or "내 채널"
     brand_ko_line = f"'{channel_ko}'과 함께 만나보세요."
 
-    is_land = (card_h == 720)
-    is_sq = (card_h == 1080)
-    lead_y = 128 if is_land else (250 if is_sq else 368)
-    main_y = 170 if is_land else (304 if is_sq else 424)
-    f_lead = _load_pretendard("Regular", 28 if is_land else (34 if is_sq else 36))
-    f_main = _load_pretendard("Bold", 34 if is_land else (40 if is_sq else 44))
+    lead_y, main_y = 368, 424
+    f_lead = _load_pretendard("Regular", 36)
+    f_main = _load_pretendard("Bold", 44)
     lw1 = draw.textlength(lead_text, font=f_lead)
-    _draw_shadow_text(canvas, ((card_w - lw1) / 2, lead_y), lead_text, f_lead, WHITE, shadow_offset=(0, 3), shadow_blur=8, shadow_alpha=125)
+    _draw_shadow_text(canvas, ((CARD_W - lw1) / 2, lead_y), lead_text, f_lead, WHITE, shadow_offset=(0, 3), shadow_blur=8, shadow_alpha=125)
     lw2 = draw.textlength(brand_ko_line, font=f_main)
-    _draw_shadow_text(canvas, ((card_w - lw2) / 2, main_y), brand_ko_line, f_main, WHITE, shadow_offset=(0, 3), shadow_blur=10, shadow_alpha=135)
+    _draw_shadow_text(canvas, ((CARD_W - lw2) / 2, main_y), brand_ko_line, f_main, WHITE, shadow_offset=(0, 3), shadow_blur=10, shadow_alpha=135)
 
-    # 3. 중앙 하얀 테두리 투명 팔로우 박스
-    rect_w, rect_h = (480, 84) if is_land else (540, 104)
-    rect_x = (card_w - rect_w) // 2
-    rect_y = 266 if is_land else (445 if is_sq else 578)
-    rect_r = 12 if is_land else 14
+    # 3. 중앙 흰색 배경으로 채워진 둥근 사각형 팔로우 배지 (540x104px, 모서리 반지름 14px, #FFFFFF + 은은한 그림자)
+    rect_w, rect_h = 540, 104
+    rect_x = (CARD_W - rect_w) // 2
+    rect_y = 578
+    rect_r = 14
 
     if canvas.mode != "RGBA":
         canvas = canvas.convert("RGBA")
-    box_layer = Image.new("RGBA", (card_w, card_h), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(box_layer)
-    bd.rounded_rectangle(
-        [rect_x, rect_y, rect_x + rect_w, rect_y + rect_h],
-        radius=rect_r,
-        fill=(0, 0, 0, 0),
-        outline=(255, 255, 255, 240),
-        width=2,
-    )
-    canvas.alpha_composite(box_layer)
-    draw = ImageDraw.Draw(canvas)
+    sh_layer = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sh_layer)
+    sd.rounded_rectangle([rect_x, rect_y + 8, rect_x + rect_w, rect_y + rect_h + 8], radius=rect_r, fill=(0, 0, 0, 82))
+    sh_layer = sh_layer.filter(ImageFilter.GaussianBlur(radius=16))
+    canvas.alpha_composite(sh_layer)
 
-    # 왼쪽: 속이 투명한 흰색 라인 로고 channel_logo.png
-    logo_sz = 46 if is_land else 58
-    logo_x = rect_x + (22 if is_land else 26)
+    draw = ImageDraw.Draw(canvas)
+    draw.rounded_rectangle([rect_x, rect_y, rect_x + rect_w, rect_y + rect_h], radius=rect_r, fill=(255, 255, 255, 255))
+
+    # 왼쪽: 속이 투명한 검은 라인 로고 channel_logo_dark.png (58x58px)
+    dark_logo_path = get_profile_logo_path(dark=True)
+    logo_for_white = dark_logo_path if (dark_logo_path is not None and dark_logo_path.exists()) else mg_path
+    logo_sz = 58
+    logo_x = rect_x + 26
     logo_y = rect_y + (rect_h - logo_sz) // 2
-    _paste_logo_scaled(canvas, mg_path, target_h=logo_sz, pos=(logo_x, logo_y), opacity=1.0)
+    _paste_logo_scaled(canvas, logo_for_white, target_h=logo_sz, pos=(logo_x, logo_y), opacity=1.0)
 
     # 공통 폰트
-    f_badge_bold = _load_pretendard("Bold", 26 if is_land else 30)
+    f_badge_bold = _load_pretendard("Bold", 30)
 
-    # 오른쪽: 파란색(#4A6CF7) 사각 버튼
-    btn_w, btn_h = (106, 44) if is_land else (122, 52)
-    btn_x = rect_x + rect_w - btn_w - (20 if is_land else 24)
+    # 오른쪽: 파란색(#4A6CF7) 사각 버튼 (122x52px, radius 11px)
+    btn_w, btn_h = 122, 52
+    btn_x = rect_x + rect_w - btn_w - 24
     btn_y = rect_y + (rect_h - btn_h) // 2
-    draw.rounded_rectangle([btn_x, btn_y, btn_x + btn_w, btn_y + btn_h], radius=10 if is_land else 11, fill=(74, 108, 247, 255))
+    draw.rounded_rectangle([btn_x, btn_y, btn_x + btn_w, btn_y + btn_h], radius=11, fill=(74, 108, 247, 255))
 
     follow_txt = "팔로우"
     fb = draw.textbbox((0, 0), follow_txt, font=f_badge_bold)
@@ -681,7 +650,7 @@ def _render_ending(
     fh = fb[3] - fb[1]
     draw.text((btn_x + (btn_w - fw) / 2 - fb[0], btn_y + (btn_h - fh) / 2 - fb[1]), follow_txt, font=f_badge_bold, fill=(255, 255, 255, 255))
 
-    # 가운데: 채널 브랜드명 (흰색 #FFFFFF, Pretendard Bold 30px) — 투명 박스 위 선명한 가독성
+    # 가운데: 채널 브랜드명 (#18181F, Pretendard Bold 30px)
     handle_txt = (
         prof.get("brand_label")
         or prof.get("channel_handle", "").lstrip("@")
@@ -694,30 +663,28 @@ def _render_ending(
     mid_right = btn_x - 14
     hx = mid_left + ((mid_right - mid_left) - hw) / 2 - hb[0]
     hy = rect_y + (rect_h - hh) / 2 - hb[1]
-    _draw_shadow_text(canvas, (hx, hy), handle_txt, f_badge_bold, WHITE, shadow_offset=(0, 2), shadow_blur=4, shadow_alpha=110)
+    draw.text((hx, hy), handle_txt, font=f_badge_bold, fill=(24, 24, 31, 255))
 
     # 버튼 오른쪽 아래 모서리에 작은 마우스 커서 화살표 아이콘
     _draw_cursor_arrow(canvas, btn_x + btn_w - 16, btn_y + btn_h - 11, size=32)
 
     # 4. 배지 아래 문구
-    cta_y = 398 if is_land else (610 if is_sq else 755)
-    src_y = 438 if is_land else (665 if is_sq else 815)
-    bot_y = 635 if is_land else (975 if is_sq else 1230)
+    cta_y, src_y, bot_y = 755, 815, 1230
 
     cta_sub = "- 실시간 소식 받아보기 -"
-    f_cta = _load_pretendard("Medium", 24 if is_land else 30)
+    f_cta = _load_pretendard("Medium", 30)
     cw = draw.textlength(cta_sub, font=f_cta)
-    _draw_shadow_text(canvas, ((card_w - cw) / 2, cta_y), cta_sub, f_cta, WHITE, shadow_offset=(0, 2), shadow_blur=6, shadow_alpha=120)
+    _draw_shadow_text(canvas, ((CARD_W - cw) / 2, cta_y), cta_sub, f_cta, WHITE, shadow_offset=(0, 2), shadow_blur=6, shadow_alpha=120)
 
     # 그 아래 연한 회백색 기사 출처 요약
     source_summary = _format_source_summary(bible, slide)
     if source_summary:
-        f_src = _load_pretendard("Light", 19 if is_land else 22)
+        f_src = _load_pretendard("Light", 22)
         sw = draw.textlength(source_summary, font=f_src)
-        _draw_shadow_text(canvas, ((card_w - sw) / 2, src_y), source_summary, f_src, (230, 232, 238, 215), shadow_offset=(0, 1), shadow_blur=4, shadow_alpha=100)
+        _draw_shadow_text(canvas, ((CARD_W - sw) / 2, src_y), source_summary, f_src, (230, 232, 238, 215), shadow_offset=(0, 1), shadow_blur=4, shadow_alpha=100)
 
     # 5. 맨 아래 중앙 로고
-    bot_sz = 50 if is_land else 64
+    bot_sz = 64
     _paste_logo_scaled(
         canvas,
         mg_path,
@@ -767,10 +734,8 @@ def render_magazine_fullbleed_slide(
     else:
         layout = "magazine_body"
 
-    card_w, card_h = face_guard.determine_carousel_canvas_size(bible, base_dir)
-
     if layout == "magazine_cover":
-        return _render_cover(slide, bible, base_dir, wm_path, mg_path, cfg, card_w=card_w, card_h=card_h)
+        return _render_cover(slide, bible, base_dir, wm_path, mg_path, cfg, card_w=CARD_W, card_h=CARD_H)
     if layout == "magazine_ending":
-        return _render_ending(slide, bible, base_dir, wm_path, mg_path, cfg, card_w=card_w, card_h=card_h)
-    return _render_body(slide, bible, base_dir, mg_path, idx, card_w=card_w, card_h=card_h)
+        return _render_ending(slide, bible, base_dir, wm_path, mg_path, cfg, card_w=CARD_W, card_h=CARD_H)
+    return _render_body(slide, bible, base_dir, mg_path, idx, card_w=CARD_W, card_h=CARD_H)

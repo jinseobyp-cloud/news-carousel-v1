@@ -1,22 +1,21 @@
 #!/usr/bin/env python3
 """
-face_guard.py — news-carousel-v1 3단계 비율 자동 선택 & 인물 우선 풀블리드 크롭 모듈
-- 검은 빈 공간 0%, 블러 액자 0%, 인물 잘림 0%
-- 고유 사진 평균 가로/세로 비율에 따라 1080x720(3:2) / 1080x1080(1:1) / 1080x1350(4:5) 자동 선택
-- OpenCV 정면·측면 얼굴 검출기 기준으로 모든 사람의 얼굴·머리가 화면 상단 70% 안에 들도록 풀블리드 크롭
+face_guard.py — news-carousel-v1 4:5 (1080x1350) 전용 인물 보호 풀블리드 모듈
+- 캔버스 규격 1080x1350 (4:5) 절대 고정 (3:2 / 1:1 / 블러 액자 / 검은 여백 완전 금지)
+- 3가지 풀블리드 배치:
+  1. 단일 이미지 (세로 사진 또는 1인 단독 사진): 1080x1350 얼굴 X중심 추적 + 머리 위 여백 확보 풀블리드
+  2. 세로 인물 사진 2장 조합: 좌우 2분할 (540x1350 좌 + 540x1350 우, 가운데 3px 흰색 세로선)
+  3. 가로 와이드/2인 사진 2장 조합: 상하 2단 분할 (1080x675 상 + 1080x675 하, 가운데 3px 흰색 가로선)
 """
 
-from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 CARD_W = 1080
-CARD_H_LANDSCAPE = 720   # 3:2
-CARD_H_SQUARE = 1080     # 1:1
-CARD_H_PORTRAIT = 1350   # 4:5
+CARD_H = 1350
 
 _FRONTAL_CASCADE = None
 _PROFILE_CASCADE = None
@@ -85,116 +84,92 @@ def detect_faces(image: Image.Image) -> List[Tuple[int, int, int, int]]:
     return merged
 
 
-def _resolve_photo_path(raw_path: str, base_dir: Path) -> Optional[Path]:
-    if not raw_path:
-        return None
-    p = Path(raw_path)
-    if p.exists():
-        return p
-    if not p.is_absolute():
-        cand = base_dir / p
-        if cand.exists():
-            return cand
-        skill_dir = Path(__file__).resolve().parent.parent
-        cand2 = skill_dir / p
-        if cand2.exists():
-            return cand2
-    return None
-
-
-def determine_carousel_canvas_size(bible: dict, base_dir: Path) -> Tuple[int, int]:
-    """
-    고유 사진들의 가로/세로 비율 평균을 계산해 게시물 전체 캔버스 크기를 결정합니다:
-    - 평균 비율 >= 1.25: 1080 x 720 (3:2 가로형)
-    - 0.90 <= 평균 비율 < 1.25: 1080 x 1080 (1:1 정사각형)
-    - 평균 비율 < 0.90: 1080 x 1350 (4:5 세로형)
-    """
-    ratios: List[float] = []
-    seen = set()
-
-    for sl in bible.get("slides", []):
-        paths = []
-        if isinstance(sl.get("image_paths"), list) and sl["image_paths"]:
-            paths.extend(str(p) for p in sl["image_paths"] if p)
-        elif sl.get("image_path"):
-            paths.append(str(sl["image_path"]))
-        for rp in paths:
-            p = _resolve_photo_path(rp, base_dir)
-            if not p:
-                continue
-            key = str(p.resolve())
-            if key in seen:
-                continue
-            seen.add(key)
-            try:
-                with Image.open(p) as im:
-                    w, h = im.size
-                if h > 0:
-                    ratios.append(w / h)
-            except Exception:
-                pass
-
-    if not ratios:
-        return CARD_W, CARD_H_PORTRAIT
-
-    avg_ratio = sum(ratios) / len(ratios)
-    if avg_ratio >= 1.25:
-        return CARD_W, CARD_H_LANDSCAPE
-    if avg_ratio >= 0.90:
-        return CARD_W, CARD_H_SQUARE
-    return CARD_W, CARD_H_PORTRAIT
-
-
 def render_face_aware_cover(
     im: Image.Image,
-    card_w: int = CARD_W,
-    card_h: int = CARD_H_LANDSCAPE,
+    target_w: int = CARD_W,
+    target_h: int = CARD_H,
 ) -> Image.Image:
     """
     100% 풀블리드(cover) 크롭:
-    - 사진 아래/사방에 검은 빈 공간이나 블러 액자 없이 위끝(y=0)~아래끝(y=card_h)까지 꽉 채웁니다.
-    - OpenCV 얼굴 인식 좌표를 기준으로 모든 사람의 얼굴·머리 윗부분이 화면 상단 70% 안에
-      온전히 들어가도록 가로·세로 크롭 위치를 자동 보정합니다.
+    - OpenCV 얼굴 인식으로 검출된 얼굴의 X좌표를 가로 중심으로 맞추고,
+      머리 위 여백이 확보되도록 세로 위치를 상단 기준으로 보정합니다.
     """
     src = im.convert("RGB")
     sw, sh = src.size
     faces = detect_faces(src)
 
-    scale = max(card_w / max(1, sw), card_h / max(1, sh))
-    nw = max(card_w, int(round(sw * scale)))
-    nh = max(card_h, int(round(sh * scale)))
+    scale = max(target_w / max(1, sw), target_h / max(1, sh))
+    nw = max(target_w, int(round(sw * scale)))
+    nh = max(target_h, int(round(sh * scale)))
     resized = src.resize((nw, nh), Image.Resampling.LANCZOS)
 
-    max_x = max(0, nw - card_w)
-    max_y = max(0, nh - card_h)
+    max_x = max(0, nw - target_w)
+    max_y = max(0, nh - target_h)
 
     if faces:
-        # 모든 검출 얼굴을 감싸는 전체 영역(union)
-        min_fx = min(f[0] for f in faces) * scale
-        min_fy = min(f[1] for f in faces) * scale
-        max_fx2 = max(f[0] + f[2] for f in faces) * scale
-        max_fy2 = max(f[1] + f[3] for f in faces) * scale
-        max_fh = max(f[3] for f in faces) * scale
+        # 2명 이상이면 전체 얼굴 union 중심, 1명이면 가장 큰 얼굴 중심
+        if len(faces) == 1:
+            fx, fy, fw, fh = faces[0]
+            cx = (fx + fw / 2.0) * scale
+            min_fy = fy * scale
+            max_fy2 = (fy + fh) * scale
+            max_fh = fh * scale
+        else:
+            min_fx = min(f[0] for f in faces) * scale
+            max_fx2 = max(f[0] + f[2] for f in faces) * scale
+            cx = (min_fx + max_fx2) / 2.0
+            min_fy = min(f[1] for f in faces) * scale
+            max_fy2 = max(f[1] + f[3] for f in faces) * scale
+            max_fh = max(f[3] for f in faces) * scale
 
-        # 가로 중심: 모든 얼굴 union의 중심을 캔버스 가로 중앙에 맞춤
-        union_cx = (min_fx + max_fx2) / 2.0
-        left = max(0, min(max_x, int(round(union_cx - card_w / 2.0))))
-
-        # 세로 위치: 머리 위 여백(0.45*fh)이 상단에 잘리지 않고,
-        # 얼굴 하단(max_fy2)이 화면 상단 70% 안에 들도록 보정
-        head_top = max(0.0, min_fy - max_fh * 0.45)
-        target_head_y = card_h * 0.08
-        top = int(round(head_top - target_head_y))
-
-        # 만약 얼굴 하단이 0.70 * card_h 아래로 내려가면 위로 끌어올림(단, head_top이 잘리지 않는 선에서)
-        if (max_fy2 - top) > card_h * 0.70:
-            needed_top = int(round(max_fy2 - card_h * 0.70))
-            top = min(needed_top, int(round(head_top)))
-
+        left = max(0, min(max_x, int(round(cx - target_w / 2.0))))
+        head_top = max(0.0, min_fy - max_fh * 0.42)
+        top = int(round(head_top - target_h * 0.08))
+        if (max_fy2 - top) > target_h * 0.72:
+            top = min(int(round(max_fy2 - target_h * 0.72)), int(round(head_top)))
         top = max(0, min(max_y, top))
     else:
         left = max_x // 2
-        # 얼굴 미검출 시에도 상단 기준(Top-Anchor: 12%)으로 머리 잘림 방지
         top = min(max_y, int(round(max_y * 0.12)))
 
-    return resized.crop((left, top, left + card_w, top + card_h))
+    return resized.crop((left, top, left + target_w, top + target_h))
+
+
+def render_split_pair_4x5(
+    im1: Image.Image,
+    im2: Image.Image,
+    split_mode: str = "auto",
+) -> Image.Image:
+    """
+    2장의 사진을 1080x1350 (4:5) 풀블리드 분할 카드로 합성합니다.
+    - 두 사진이 가로 와이드(w > h)이거나 split_mode == 'horizontal':
+      상하 2단 분할 (1080x675 상단 + 1080x675 하단, 가운데 3px 흰색 가로선)
+    - 세로 사진이거나 split_mode == 'vertical':
+      좌우 2분할 (540x1350 좌측 + 540x1350 우측, 가운데 3px 흰색 세로선)
+    """
+    w1, h1 = im1.size
+    w2, h2 = im2.size
+    if split_mode == "auto":
+        use_horizontal = (w1 > h1) and (w2 > h2)
+    else:
+        use_horizontal = (split_mode == "horizontal")
+
+    canvas = Image.new("RGB", (CARD_W, CARD_H))
+    d = ImageDraw.Draw(canvas)
+
+    if use_horizontal:
+        half_h = CARD_H // 2  # 675
+        top_im = render_face_aware_cover(im1, CARD_W, half_h)
+        bot_im = render_face_aware_cover(im2, CARD_W, CARD_H - half_h)
+        canvas.paste(top_im, (0, 0))
+        canvas.paste(bot_im, (0, half_h))
+        d.line([(0, half_h), (CARD_W, half_h)], fill=(255, 255, 255), width=3)
+    else:
+        half_w = CARD_W // 2  # 540
+        left_im = render_face_aware_cover(im1, half_w, CARD_H)
+        right_im = render_face_aware_cover(im2, CARD_W - half_w, CARD_H)
+        canvas.paste(left_im, (0, 0))
+        canvas.paste(right_im, (half_w, 0))
+        d.line([(half_w, 0), (half_w, CARD_H)], fill=(255, 255, 255), width=3)
+
+    return canvas
