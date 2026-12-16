@@ -620,11 +620,20 @@ def build_bible(
                     else:
                         sl["visual_mode"] = "typo_data_card"
                 elif is_last:
-                    # 엔딩 카드는 표지 배경의 블러 실루엣을 사용 (고유 사진 추가 소모/중복 없음)
+                    # 엔딩 카드는 표지 배경의 블러 실루엣을 사용 (고유 사진 추가 소모/중복 없음, 표지 출처 동일 표기)
                     sl["layout"] = "magazine_ending"
                     sl["is_ending"] = True
                     if photo_slots:
+                        ph0 = photo_slots[0]
+                        outlet0 = ph0.get("outlet") or lead_outlet
                         sl["visual_mode"] = "press_photo"
+                        sl["image_path"] = ph0["local_photo_path"]
+                        sl["photo_outlet"] = outlet0
+                        sl["photo_credit"] = f"사진 {outlet0}"
+                        sl["photo_url"] = ph0.get("image_url", "")
+                        sl["photo_source_url"] = ph0.get("url", "")
+                        sl["original_filename"] = ph0.get("original_filename", "")
+                        sl["image_license"] = f"Press photo editorial use — credit: {outlet0}"
                     else:
                         sl["visual_mode"] = "typo_data_card"
                 else:
