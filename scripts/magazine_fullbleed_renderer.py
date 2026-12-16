@@ -568,14 +568,19 @@ def _render_ending(slide: dict, bible: dict, base_dir: Path, wm_path: Path, mg_p
     rect_y = 578
     rect_r = 14
 
-    draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle(
+    if canvas.mode != "RGBA":
+        canvas = canvas.convert("RGBA")
+    box_layer = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(box_layer)
+    bd.rounded_rectangle(
         [rect_x, rect_y, rect_x + rect_w, rect_y + rect_h],
         radius=rect_r,
         fill=(255, 255, 255, 18),
         outline=(255, 255, 255, 235),
         width=2,
     )
+    canvas.alpha_composite(box_layer)
+    draw = ImageDraw.Draw(canvas)
 
     # 왼쪽: 속이 투명한 흰색 라인 로고 channel_logo.png (58x58px)
     logo_sz = 58
