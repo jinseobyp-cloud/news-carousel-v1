@@ -230,8 +230,8 @@ def run_qa(bible_path: Path) -> bool:
             errors.append(f"카드 이미지 누락: {p.name}")
             continue
         im = Image.open(p)
-        if im.size not in ((1080, 1080), (1080, 1350)):
-            errors.append(f"{p.name} 해상도 오류: {im.size} (정상: 1080x1080 또는 1080x1350)")
+        if im.size not in ((1080, 720), (1080, 1080), (1080, 1350)):
+            errors.append(f"{p.name} 해상도 오류: {im.size} (정상: 1080x720, 1080x1080 또는 1080x1350)")
         else:
             if expected_size is None:
                 expected_size = im.size

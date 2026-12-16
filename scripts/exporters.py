@@ -131,8 +131,8 @@ def export_all(bible_path: Path) -> Path:
                 from PIL import Image as _PILImage
                 with _PILImage.open(first_slide) as _im0:
                     _w0, _h0 = _im0.size
-                if _w0 == _h0:
-                    aspect_ratio_css = "1/1"
+                if _w0 > 0 and _h0 > 0:
+                    aspect_ratio_css = f"{_w0}/{_h0}"
             except Exception:
                 pass
         preview_html = f"""<!doctype html>
