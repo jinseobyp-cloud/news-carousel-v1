@@ -124,6 +124,17 @@ def export_all(bible_path: Path) -> Path:
         title_esc = _html.escape(bible.get("title", "인스타그램 카드뉴스 미리보기"))
         prof = load_local_profile()
         brand_esc = _html.escape(prof.get("brand_label") or prof.get("channel_handle", "").lstrip("@") or "your_brand_name")
+        aspect_ratio_css = "4/5"
+        first_slide = out_dir / "slide_01.jpg"
+        if first_slide.exists():
+            try:
+                from PIL import Image as _PILImage
+                with _PILImage.open(first_slide) as _im0:
+                    _w0, _h0 = _im0.size
+                if _w0 == _h0:
+                    aspect_ratio_css = "1/1"
+            except Exception:
+                pass
         preview_html = f"""<!doctype html>
 <html lang="ko">
 <head>
@@ -135,7 +146,7 @@ def export_all(bible_path: Path) -> Path:
   .post {{ width:100%; max-width:460px; background:#181b22; border:1px solid #2c313d; border-radius:14px; overflow:hidden; box-shadow:0 18px 48px rgba(0,0,0,.45); }}
   .head {{ display:flex; align-items:center; justify-content:space-between; padding:12px 16px; font-weight:400; font-size:15px; border-bottom:1px solid #252a35; }}
   .badge {{ font-size:12px; color:#ffc947; font-weight:600; }}
-  .stage {{ position:relative; width:100%; aspect-ratio:4/5; background:#0b0d11; overflow:hidden; }}
+  .stage {{ position:relative; width:100%; aspect-ratio:{aspect_ratio_css}; background:#0b0d11; overflow:hidden; }}
   .stage img {{ width:100%; height:100%; object-fit:cover; display:block; user-select:none; }}
   .counter {{ position:absolute; top:12px; right:12px; background:rgba(0,0,0,.62); color:#fff; font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px; }}
   .nav {{ position:absolute; top:50%; transform:translateY(-50%); width:40px; height:40px; border-radius:50%; border:none; background:rgba(0,0,0,.55); color:#fff; font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center; }}

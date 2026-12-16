@@ -309,10 +309,8 @@ def _load_top_image(slide: dict, w: int, h: int, seed_idx: int, bible_dir: Optio
             p = bible_dir / p
         if p.exists():
             rgb = Image.open(p).convert("RGB")
-            if is_cover:
-                bg_im, _ = face_guard.compose_person_safe_background(rgb, card_w=w, card_h=h)
-                return bg_im
-            return face_guard.render_safe_frame_canvas(rgb, card_w=w, card_h=h, zone_top=0, zone_bottom=h)
+            bg_im, _, _ = face_guard.compose_magazine_background(rgb, card_w=w, card_h=h)
+            return bg_im
     return _make_editorial_artwork(w, h, seed_idx=seed_idx, is_cover=is_cover)
 
 

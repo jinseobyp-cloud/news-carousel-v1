@@ -375,7 +375,7 @@ def render_slide(
         if not p.is_absolute() and bible_dir is not None:
             p = bible_dir / p
         if p.exists():
-            canvas, _ = face_guard.compose_person_safe_background(Image.open(p).convert("RGB"), card_w=w, card_h=h)
+            canvas, _, _ = face_guard.compose_magazine_background(Image.open(p).convert("RGB"), card_w=w, card_h=h)
         elif mode == "ai_editorial":
             canvas = render_ai_abstract_editorial(w, h, theme_name, slide["index"])
         else:

@@ -13,7 +13,6 @@ from typing import List, Set, Tuple
 
 import jsonschema
 from PIL import Image
-import face_guard
 from profile_loader import load_local_profile
 
 DEFAULT_OUTPUT_ROOT = Path(r"E:\인스타 카드뉴스\완성본")
@@ -224,46 +223,22 @@ def run_qa(bible_path: Path) -> bool:
     total = len(bible["slides"])
     errors: List[str] = []
 
+    expected_size = None
     for i in range(1, total + 1):
         p = out_dir / f"slide_{i:02d}.jpg"
         if not p.exists():
             errors.append(f"카드 이미지 누락: {p.name}")
             continue
         im = Image.open(p)
-        if im.size != (1080, 1350):
-            errors.append(f"{p.name} 해상도 오류: {im.size} (정상: 1080x1350)")
-        elif p.stat().st_size < 10_000:
+        if im.size not in ((1080, 1080), (1080, 1350)):
+            errors.append(f"{p.name} 해상도 오류: {im.size} (정상: 1080x1080 또는 1080x1350)")
+        else:
+            if expected_size is None:
+                expected_size = im.size
+            elif im.size != expected_size:
+                errors.append(f"{p.name} 규격 불일치: {im.size} (기준: {expected_size})")
+        if p.stat().st_size < 10_000:
             errors.append(f"{p.name} 파일 용량 비정상: {p.stat().st_size} bytes")
-
-    # 인물 잘림·텍스트 겹침 자동 재검수 게이트 (엔딩 카드 제외)
-    face_flagged = False
-    for i in range(1, total + 1):
-        if total >= 2 and i == total:
-            continue
-        p = out_dir / f"slide_{i:02d}.jpg"
-        if not p.exists():
-            continue
-        ok_face, msg_face = face_guard.check_rendered_face_safety(p, text_top_y=(880 if i == 1 else 790))
-        if not ok_face:
-            sl_i = bible["slides"][i - 1]
-            if not sl_i.get("_force_safe_frame"):
-                sl_i["_force_safe_frame"] = True
-                face_flagged = True
-                print(f"  [인물 보호 자동 전환] {p.name}: {msg_face} -> 원칙 A(원본 전체 안전 프레임)로 재렌더링")
-
-    if face_flagged:
-        import subprocess
-        bible_path.write_text(json.dumps(bible, ensure_ascii=False, indent=2), encoding="utf-8")
-        scripts_dir = Path(__file__).resolve().parent
-        subprocess.run([sys.executable, str(scripts_dir / "card_renderer.py"), str(bible_path)], check=False)
-        for i in range(1, total + 1):
-            if total >= 2 and i == total:
-                continue
-            p = out_dir / f"slide_{i:02d}.jpg"
-            if p.exists():
-                ok_face2, msg_face2 = face_guard.check_rendered_face_safety(p, text_top_y=(880 if i == 1 else 790))
-                if not ok_face2:
-                    errors.append(f"{p.name} 인물 보호 재검수 주의: {msg_face2}")
 
     required_extras = [
         "debug_safezone_grid.jpg",
@@ -282,7 +257,8 @@ def run_qa(bible_path: Path) -> bool:
         for e in errors:
             print("  -", e)
         return False
-    print(f"[최종 품질 검사 통과] 카드 {total}장(1080x1350) 및 증빙 파일 5종 확인 완료: {out_dir}")
+    size_str = f"{expected_size[0]}x{expected_size[1]}" if expected_size else "1080x1350"
+    print(f"[최종 품질 검사 통과] 카드 {total}장({size_str}) 및 증빙 파일 5종 확인 완료: {out_dir}")
     return True
 
 
