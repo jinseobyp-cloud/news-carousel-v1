@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Set, Tuple
 
 from dotenv import load_dotenv
+from profile_loader import load_local_profile
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(SKILL_DIR / ".env")
@@ -181,11 +182,16 @@ def _load_default_theme() -> str:
     return "magazine_fullbleed"
 
 
-def _enforce_magazine_structure(bible: dict, cards: int, default_handle: str = "@daytripper_mag", default_brand: str = "daytripper_mag") -> None:
+def _enforce_magazine_structure(bible: dict, cards: int, default_handle: str = "", default_brand: str = "") -> None:
     """
     모든 장수(1~9장)와 모든 모드(URL/본문/보도사진/해외사연)에 대해
     단일 기본 테마 magazine_fullbleed 및 (표지 + 본문 + 엔딩) 구조를 강제합니다.
     """
+    prof = load_local_profile()
+    if not default_handle:
+        default_handle = prof.get("channel_handle", "@your_instagram_id")
+    if not default_brand:
+        default_brand = prof.get("brand_label", "your_brand_name")
     theme_name = _load_default_theme()
     render_cfg = bible.setdefault("render", {})
     render_cfg["style_preset"] = theme_name

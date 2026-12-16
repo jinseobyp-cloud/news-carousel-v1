@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from profile_loader import get_profile_logo_path, load_local_profile
 
 CARD_W, CARD_H = 1080, 1350
 SPLIT_Y = 756  # 상단 56% (0~756px), 하단 44% (756~1350px)
@@ -241,9 +242,9 @@ def _draw_rich_lines(
 
 
 def _paste_channel_logo(canvas: Image.Image, size: int, pos: Tuple[int, int], opacity: float = 1.0) -> bool:
-    """assets/logos/channel_logo.png 공식 원형 로고를 투명 배경 그대로 합성합니다."""
-    logo_path = Path(__file__).resolve().parent.parent / "assets" / "logos" / "channel_logo.png"
-    if not logo_path.exists():
+    """local_profile/channel_logo.png 공식 원형 로고를 투명 배경 그대로 합성합니다."""
+    logo_path = get_profile_logo_path(dark=False)
+    if logo_path is None or not logo_path.exists():
         return False
     logo = Image.open(logo_path).convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
     if opacity < 0.999:
@@ -266,7 +267,8 @@ def _draw_footer(
     slide: Optional[dict] = None,
 ) -> None:
     draw = ImageDraw.Draw(canvas, "RGBA")
-    handle = bible.get("render", {}).get("channel_handle", "@daytripper_mag")
+    prof = load_local_profile()
+    handle = bible.get("render", {}).get("channel_handle") or prof.get("channel_handle", "@your_instagram_id")
     is_press = (bible.get("photo_mode") == "press_photo") or (bible.get("render", {}).get("photo_mode") == "press_photo")
     f_l = ImageFont.truetype(str(bold_font_path), 24)
     f_r = ImageFont.truetype(str(reg_font_path), 22)

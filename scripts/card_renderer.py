@@ -17,6 +17,7 @@ from typing import Dict, List, Optional, Tuple
 
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from profile_loader import get_profile_logo_path, load_local_profile
 
 CARD_W, CARD_H = 1080, 1350
 REELS_W, REELS_H = 1080, 1920
@@ -335,9 +336,9 @@ def render_ai_abstract_editorial(w: int, h: int, theme_name: str, seed_idx: int)
 
 
 def _paste_channel_logo(canvas: Image.Image, size: int, pos: Tuple[int, int], opacity: float = 1.0) -> bool:
-    """assets/logos/channel_logo.png 공식 원형 로고를 투명 배경 그대로 합성합니다."""
-    logo_path = Path(__file__).resolve().parent.parent / "assets" / "logos" / "channel_logo.png"
-    if not logo_path.exists():
+    """local_profile/channel_logo.png 공식 원형 로고를 투명 배경 그대로 합성합니다."""
+    logo_path = get_profile_logo_path(dark=False)
+    if logo_path is None or not logo_path.exists():
         return False
     logo = Image.open(logo_path).convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
     if opacity < 0.999:
@@ -467,7 +468,8 @@ def render_slide(
             draw_colored_lines(draw, s_lines, pad_x, hy_end + 24, f_sub, 15, sub_col, light_bg=light_bg)
 
     # 6. 하단 브랜드 표기 + 하단 중앙 공식 원형 로고 & 스와이프 화살표(마지막 N장은 자동 제거!)
-    brand = bible.get("render", {}).get("brand_label", "daytripper_mag")
+    prof = load_local_profile()
+    brand = bible.get("render", {}).get("brand_label") or prof.get("brand_label", "your_brand_name")
     f_brand = ImageFont.truetype(str(reg_font_path), 24)
     draw.text((pad_x, h - 98), brand, font=f_brand, fill=(92, 96, 108, 220) if light_bg else (210, 214, 222, 185))
 

@@ -1,0 +1,10 @@
+{
+  "channel_handle": "@your_instagram_id",
+  "brand_label": "your_brand_name",
+  "channel_name_ko": "내 채널 한글 이름",
+  "wordmark_left": "your",
+  "wordmark_right": "mag",
+  "initials": "YM",
+  "logo_path": "local_profile/channel_logo.png",
+  "logo_dark_path": "local_profile/channel_logo_dark.png"
+}

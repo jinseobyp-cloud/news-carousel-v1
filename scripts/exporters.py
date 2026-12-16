@@ -10,6 +10,7 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
+from profile_loader import get_profile_logo_path, load_local_profile
 
 DEFAULT_OUTPUT_ROOT = Path(r"E:\인스타 카드뉴스\완성본")
 
@@ -111,17 +112,18 @@ def export_all(bible_path: Path) -> Path:
         except Exception:
             pass
         import html as _html
-        # 공식 원형 로고 이미지도 미리보기 폴더에 함께 복사하여 헤더에 표시
-        official_logo_src = Path(__file__).resolve().parent.parent / "assets" / "logos" / "channel_logo.png"
+        # local_profile/channel_logo.png 공식 원형 로고 이미지도 미리보기 폴더에 함께 복사하여 헤더에 표시
+        official_logo_src = get_profile_logo_path(dark=False)
         head_brand_html = ""
-        if official_logo_src.exists():
+        if official_logo_src is not None and official_logo_src.exists():
             shutil.copy2(official_logo_src, out_dir / "channel_logo.png")
             head_brand_html = '<img src="channel_logo.png" alt="로고" style="width:28px;height:28px;border-radius:50%;object-fit:contain;vertical-align:middle;margin-right:8px;">'
         slides_json = json.dumps(slide_imgs, ensure_ascii=False)
         cap_esc = _html.escape(cap_body.strip())
         pin_esc = _html.escape(pinned.strip())
         title_esc = _html.escape(bible.get("title", "인스타그램 카드뉴스 미리보기"))
-        brand_esc = _html.escape("daytripper_mag")
+        prof = load_local_profile()
+        brand_esc = _html.escape(prof.get("brand_label") or prof.get("channel_handle", "").lstrip("@") or "your_brand_name")
         preview_html = f"""<!doctype html>
 <html lang="ko">
 <head>

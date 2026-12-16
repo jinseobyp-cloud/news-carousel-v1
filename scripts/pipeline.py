@@ -13,6 +13,7 @@ from typing import List, Set, Tuple
 
 import jsonschema
 from PIL import Image
+from profile_loader import load_local_profile
 
 DEFAULT_OUTPUT_ROOT = Path(r"E:\인스타 카드뉴스\완성본")
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -274,6 +275,8 @@ def run_full_pipeline(args) -> bool:
             raise RuntimeError(f"[{label}] 단계에서 오류가 발생했습니다 (코드 {res.returncode}).")
 
     photo_mode = getattr(args, "photo_mode", "press_photo") or "press_photo"
+    _prof = load_local_profile()
+    print(f"[프로필 적용] {_prof.get('channel_handle', '')} ({_prof.get('channel_name_ko', '')}) — local_profile/ 기준")
     # 1. 뉴스/사연 수집
     ingest_cmd = [sys.executable, str(scripts_dir / "news_ingestor.py"), "--category", effective_cat, "--photo-mode", photo_mode, "--out", str(raw_json)]
     if photo_mode == "press_photo":

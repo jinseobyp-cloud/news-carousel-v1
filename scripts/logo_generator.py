@@ -15,40 +15,31 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
+from profile_loader import get_profile_logo_path, load_local_profile
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = SKILL_DIR / "channel_config.json"
 FONTS_DIR = SKILL_DIR / "assets" / "fonts"
 LOGOS_DIR = SKILL_DIR / "assets" / "logos"
-CHANNEL_LOGO_PATH = LOGOS_DIR / "channel_logo.png"
+CHANNEL_LOGO_PATH = SKILL_DIR / "local_profile" / "channel_logo.png"
 WORDMARK_PATH = LOGOS_DIR / "wordmark_badge.png"
 MONOGRAM_PATH = LOGOS_DIR / "monogram_symbol.png"
 PROFILE_BADGE_PATH = LOGOS_DIR / "profile_badge.png"
 META_PATH = LOGOS_DIR / ".logo_meta.json"
 
 DEFAULT_CONFIG: Dict[str, str] = {
-    "wordmark_left": "daytripper",
-    "wordmark_right": "mag",
-    "channel_name_ko": "데이트리퍼 매거진",
-    "initials": "DT",
+    "default_theme": "magazine_fullbleed",
+    "default_photo_mode": "press_photo",
     "logo_style": "custom_image",
-    "logo_path": "assets/logos/channel_logo.png",
-    "channel_handle": "@daytripper_mag",
-    "default_keyword": "daytripper_mag",
     "default_category_label": "news",
 }
 
 
 def get_official_logo_path() -> Path:
-    """공식 원형 채널 로고 이미지(assets/logos/channel_logo.png) 경로를 반환합니다."""
-    cfg = load_channel_config()
-    raw = (cfg.get("logo_path") or "").strip()
-    if raw:
-        p = Path(raw)
-        if not p.is_absolute():
-            p = SKILL_DIR / p
-        if p.exists():
-            return p
+    """local_profile/channel_logo.png 공식 원형 채널 로고 이미지 경로를 반환합니다."""
+    found = get_profile_logo_path(dark=False)
+    if found is not None:
+        return found
     if CHANNEL_LOGO_PATH.exists():
         return CHANNEL_LOGO_PATH
     if PROFILE_BADGE_PATH.exists():
@@ -57,19 +48,17 @@ def get_official_logo_path() -> Path:
 
 
 def load_channel_config() -> Dict[str, str]:
-    if not CONFIG_PATH.exists():
-        CONFIG_PATH.write_text(
-            json.dumps(DEFAULT_CONFIG, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-        return dict(DEFAULT_CONFIG)
-    try:
-        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-        cfg = dict(DEFAULT_CONFIG)
-        cfg.update({k: str(v) for k, v in data.items() if v is not None})
-        return cfg
-    except Exception:
-        return dict(DEFAULT_CONFIG)
+    cfg = dict(DEFAULT_CONFIG)
+    if CONFIG_PATH.exists():
+        try:
+            data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            cfg.update({k: str(v) for k, v in data.items() if v is not None})
+        except Exception:
+            pass
+    prof = load_local_profile()
+    cfg.update(prof)
+    cfg.setdefault("default_keyword", prof.get("brand_label", "your_brand_name"))
+    return cfg
 
 
 def _config_signature(left: str, right: str, initials: str, logo_style: str) -> str:

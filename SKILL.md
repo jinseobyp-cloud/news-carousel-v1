@@ -6,8 +6,9 @@ description: 인스타그램 4:5(1080×1350) 뉴스 카드뉴스 및 9:16 릴스
 # news-carousel-v1 (인스타그램 뉴스 카드뉴스 자동 제작 스킬)
 
 > **[최우선 영구 고정 규칙 — 예외 없음]**
-> 어떤 뉴스(URL, 본문, 보도사진, 해외사연, 1~9장 가변)를 만들든 **예외 없이 `magazine_fullbleed` 단일 기본 테마**와 **`assets/logos/channel_logo.png` 공식 원형 로고**, **`daytripper mag` 브랜드**, **`Pretendard` Bold/Light 폰트 대비**를 사용한다.
+> 어떤 뉴스(URL, 본문, 보도사진, 해외사연, 1~9장 가변)를 만들든 **예외 없이 `magazine_fullbleed` 단일 기본 테마**와 **`local_profile/` 폴더의 공식 원형 로고(`channel_logo.png`)·채널 계정명(`profile.json`)**, **`Pretendard` Bold/Light 폰트 대비**를 사용한다.
 > - `channel_config.json`의 `"default_theme"`은 `"magazine_fullbleed"`로 영구 고정한다.
+> - 개인 계정명과 로고는 `local_profile/profile.json`, `local_profile/channel_logo.png`, `local_profile/channel_logo_dark.png`에서 읽어오며, `local_profile/`은 `.gitignore`로 GitHub 업로드에서 제외된다. (다른 PC에서는 `local_profile.example/profile.example.json`을 참고해 각자 `local_profile/`을 설정한다.)
 > - 1~9장 모든 장수에서 반드시 **`1장 표지(magazine_cover) + 중간 본문들(magazine_body) + 마지막 장 엔딩(magazine_ending)`** 구조로 생성한다.
 >   - `1장`: `magazine_cover`
 >   - `2장`: `magazine_cover` + `magazine_ending`
@@ -117,13 +118,13 @@ python scripts/pipeline.py run --category <분야> --input-url "기사URL" --the
 
 ## 8-1. 풀블리드 매거진형 테마 (`magazine_fullbleed`, `@daytripper_mag` 데이트리퍼 매거진)
 - **폰트**: `assets/fonts/`에 자동 설치된 `Pretendard` (`ExtraBold`, `Bold`, `SemiBold`, `Regular`, `Light`)를 사용해 제목과 본문의 굵기 대비를 선명하게 표현한다.
-- **공식 브랜드 채널 로고 규칙 (`channel_config.json` & `assets/logos/channel_logo.png`)**:
-  - 기본 채널: `@daytripper_mag` (`데이트리퍼 매거진` / 영문 워드마크 `daytripper mag` / 이니셜 `DT`).
-  - **공식 기본 로고 이미지 (속이 투명한 라인 로고 영구 고정)**: 사용자가 제공한 원형 문양 이미지의 바깥쪽뿐 아니라 **원 안쪽 검은색 배경도 모두 투명(`alpha=0`)으로 비워 둥근 링과 물결 화살표(`W↗`) 선만 남긴** 2종 PNG를 사용한다.
-    - `assets/logos/channel_logo.png`: 흰색 테두리 링 + 흰색 심볼 선(내·외부 완전 투명) → 어두운 사진 배경 상단·하단 중앙 등 기본 사용. (`monogram_symbol.png`, `profile_badge.png`도 동일 투명 화이트 라인 이미지로 통일.)
-    - `assets/logos/channel_logo_dark.png`: 짙은 검은색(`#18181F`) 테두리 링 + 심볼 선(내·외부 완전 투명) → 엔딩 카드의 작은 흰색 사각형 팔로우 배지 내부 전용.
-  - **코드 재생성 금지**: `channel_config.json`의 `logo_style`은 `"custom_image"`, `logo_path`는 `"assets/logos/channel_logo.png"`로 고정하며, `scripts/logo_generator.py`는 공식 이미지가 존재할 때 절대 코드로 새로 그려 덮어쓰지 않는다.
-  - **배치 위치**: 모든 카드뉴스 테마(`magazine_fullbleed`, `editorial_split`, 기본 `card_renderer.py`)의 ① 좌측 상단(또는 표지 상단) 로고 영역과 ② 표지·엔딩·본문 하단 중앙 심볼 자리에 `assets/logos/channel_logo.png`를 그대로 합성한다. 미리보기 HTML(`preview.html`) 상단 헤더에도 동일 로고를 표시한다.
+- **공식 브랜드 채널 로고 규칙 (`local_profile/profile.json` & `local_profile/channel_logo.png`)**:
+  - 각 PC의 `local_profile/profile.json`에서 `channel_handle`, `brand_label`, `channel_name_ko`를 읽어오며, 로고 이미지는 `local_profile/channel_logo.png`(밝은 라인)와 `local_profile/channel_logo_dark.png`(어두운 라인)를 사용한다. (`local_profile/`이 없으면 `local_profile.example/profile.example.json` 기본값으로 안전하게 동작한다.)
+  - **공식 기본 로고 이미지 (속이 투명한 라인 로고 영구 고정)**: 원 안쪽 배경도 모두 투명(`alpha=0`)으로 비워 둥근 링과 심볼 선만 남긴 2종 PNG를 사용한다.
+    - `local_profile/channel_logo.png`: 흰색 테두리 링 + 흰색 심볼 선(내·외부 완전 투명) → 어두운 사진 배경 상단·하단 중앙 등 기본 사용.
+    - `local_profile/channel_logo_dark.png`: 짙은 검은색(`#18181F`) 테두리 링 + 심볼 선(내·외부 완전 투명) → 엔딩 카드의 작은 흰색 사각형 팔로우 배지 내부 전용.
+  - **코드 재생성 금지**: `channel_config.json`의 `logo_style`은 `"custom_image"`로 고정하며, `scripts/logo_generator.py`는 `local_profile/`에 공식 이미지가 존재할 때 절대 코드로 새로 그려 덮어쓰지 않는다.
+  - **배치 위치**: 모든 카드뉴스 테마(`magazine_fullbleed`, `editorial_split`, 기본 `card_renderer.py`)의 ① 좌측 상단(또는 표지 상단) 로고 영역과 ② 표지·엔딩·본문 하단 중앙 심볼 자리에 `local_profile/channel_logo.png`를 그대로 합성한다. 미리보기 HTML(`preview.html`) 상단 헤더에도 동일 로고를 표시한다.
 - **레이아웃 구성 (1080×1350, 1~9장 가변 지원)**:
   - **공통**: 전체 화면 풀블리드 배경 + 하단(`y: 55% ~ 100%`) 부드러운 검은색 선형 그라데이션. 비교 이미지 2장이 들어오면(`image_paths` 또는 `image_path_2`) 좌우 50:50 세로 분할 콜라주로 자동 배치.
   - **표지(`magazine_cover`, 1장)**: 좌측 상단 `channel_logo.png` + 우측 상단 출처 표기 + 하단 왼쪽(`x: 70px`) `Pretendard ExtraBold` 2줄 흰색 제목(흰색 박스 워드마크 미사용) + 하단(`y: 1265px`) `daytripper_mag ····· [원형 로고] ····· [소문자 카테고리]` 대칭 바.

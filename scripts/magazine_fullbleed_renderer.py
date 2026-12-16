@@ -21,6 +21,7 @@ from typing import Dict, List, Optional, Tuple
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 import logo_generator
+from profile_loader import get_profile_logo_path, load_local_profile
 
 CARD_W, CARD_H = 1080, 1350
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -317,8 +318,9 @@ def _resolve_footer_labels(slide: dict, bible: dict, cfg: dict) -> Tuple[str, st
     left = (
         slide.get("footer_left")
         or render_cfg.get("footer_left")
+        or cfg.get("brand_label")
         or cfg.get("default_keyword")
-        or "daytripper_mag"
+        or "your_brand_name"
     )
     cat_key = str(bible.get("category") or "").lower()
     right = (
@@ -555,7 +557,9 @@ def _render_ending(slide: dict, bible: dict, base_dir: Path, wm_path: Path, mg_p
             "society": "오늘의 핵심 이슈",
             "culture": "영감이 되는 이야기",
         }.get(cat_key, "새로운 소식")
-    brand_ko_line = "'데이트리퍼 매거진'과 함께 만나보세요."
+    prof = load_local_profile()
+    channel_ko = prof.get("channel_name_ko") or cfg.get("channel_name_ko") or "내 채널"
+    brand_ko_line = f"'{channel_ko}'과 함께 만나보세요."
 
     f_lead = _load_pretendard("Regular", 36)
     f_main = _load_pretendard("Bold", 44)
@@ -580,8 +584,8 @@ def _render_ending(slide: dict, bible: dict, base_dir: Path, wm_path: Path, mg_p
     draw.rounded_rectangle([rect_x, rect_y, rect_x + rect_w, rect_y + rect_h], radius=rect_r, fill=(255, 255, 255, 255))
 
     # 왼쪽: 속이 투명한 검은 라인 로고 channel_logo_dark.png (58x58px)
-    dark_logo_path = SKILL_DIR / "assets" / "logos" / "channel_logo_dark.png"
-    logo_for_white = dark_logo_path if dark_logo_path.exists() else mg_path
+    dark_logo_path = get_profile_logo_path(dark=True)
+    logo_for_white = dark_logo_path if (dark_logo_path is not None and dark_logo_path.exists()) else mg_path
     logo_sz = 58
     logo_x = rect_x + 26
     logo_y = rect_y + (rect_h - logo_sz) // 2
@@ -602,8 +606,12 @@ def _render_ending(slide: dict, bible: dict, base_dir: Path, wm_path: Path, mg_p
     fh = fb[3] - fb[1]
     draw.text((btn_x + (btn_w - fw) / 2 - fb[0], btn_y + (btn_h - fh) / 2 - fb[1]), follow_txt, font=f_badge_bold, fill=(255, 255, 255, 255))
 
-    # 가운데: daytripper_mag (#18181F, Pretendard Bold 30px) — 팔로우와 동일 크기·굵기로 균형 정렬
-    handle_txt = "daytripper_mag"
+    # 가운데: 채널 브랜드명 (#18181F, Pretendard Bold 30px) — 팔로우와 동일 크기·굵기로 균형 정렬
+    handle_txt = (
+        prof.get("brand_label")
+        or prof.get("channel_handle", "").lstrip("@")
+        or "your_brand_name"
+    )
     hb = draw.textbbox((0, 0), handle_txt, font=f_badge_bold)
     hw = hb[2] - hb[0]
     hh = hb[3] - hb[1]
