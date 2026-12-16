@@ -127,10 +127,10 @@ python scripts/pipeline.py run --category <분야> --input-url "기사URL" --the
     - `local_profile/channel_logo.png`: 흰색 테두리 링 + 흰색 심볼 선(내·외부 완전 투명) → 어두운 사진 배경 상단·하단 중앙 등 기본 사용.
     - `local_profile/channel_logo_dark.png`: 짙은 검은색(`#18181F`) 테두리 링 + 심볼 선(내·외부 완전 투명) → 엔딩 카드의 작은 흰색 사각형 팔로우 배지 내부 전용.
   - **코드 재생성 금지**: `channel_config.json`의 `logo_style`은 `"custom_image"`로 고정하며, `scripts/logo_generator.py`는 `local_profile/`에 공식 이미지가 존재할 때 절대 코드로 새로 그려 덮어쓰지 않는다.
-  - **배치 위치**: 모든 카드뉴스 테마(`magazine_fullbleed`, `editorial_split`, 기본 `card_renderer.py`)의 ① 좌측 상단(또는 표지 상단) 로고 영역과 ② 표지·엔딩·본문 하단 중앙 심볼 자리에 `local_profile/channel_logo.png`를 그대로 합성한다. 미리보기 HTML(`preview.html`) 상단 헤더에도 동일 로고를 표시한다.
+  - **배치 위치**: 모든 카드뉴스 테마(`magazine_fullbleed`, `editorial_split`, 기본 `card_renderer.py`)의 표지·엔딩·본문 **하단 중앙 심볼 자리**에만 `local_profile/channel_logo.png`를 합성한다. (사진 카드 좌측 상단에는 로고를 표시하지 않는다.) 미리보기 HTML(`preview.html`) 상단 헤더에도 동일 로고를 표시한다.
 - **레이아웃 구성 (1080×1350, 1~9장 가변 지원)**:
   - **공통**: 전체 화면 풀블리드 배경 + 하단(`y: 55% ~ 100%`) 부드러운 검은색 선형 그라데이션. 비교 이미지 2장이 들어오면(`image_paths` 또는 `image_path_2`) 좌우 50:50 세로 분할 콜라주로 자동 배치.
-  - **표지(`magazine_cover`, 1장)**: 좌측 상단 `channel_logo.png` + 우측 상단 출처 표기 + 하단 왼쪽(`x: 70px`) `Pretendard ExtraBold` 2줄 흰색 제목(흰색 박스 워드마크 미사용) + 하단(`y: 1265px`) `daytripper_mag ····· [원형 로고] ····· [소문자 카테고리]` 대칭 바.
+  - **표지(`magazine_cover`, 1장)**: 우측 상단 출처 표기(좌측 상단 로고 없음) + 하단 왼쪽(`x: 70px`) `Pretendard ExtraBold` 2줄 흰색 제목(흰색 박스 워드마크 미사용) + 하단(`y: 1265px`) `[brand_label] ····· [원형 로고] ····· [소문자 카테고리]` 대칭 바.
   - **본문(`magazine_body`, 중간 장)**: 우측 상단(`x: 1020px, y: 45px`) `©출처명` + 하단 왼쪽(`x: 75px`) `Pretendard Bold(44px)` 제목과 같은 줄 오른쪽 `Pretendard SemiBold(26px)` 날짜/핵심 수치 + 아래 `Pretendard Light(30px)` 3줄 본문(`#EAEAEF`, 줄간격 1.48) + 하단 정중앙(`x: 540px, y: 1295px`) 미니 반투명 심볼.
   - **엔딩(`magazine_ending`, 마지막 장)**: 표지 배경에 약한 가우시안 블러(`radius=4`) + 약 `45%` 어두운 오버레이(`rgba(0,0,0,0.45)`)만 적용한 **반투명 실루엣 배경** + 상단 2줄 문구(`새로운 소식` / `'데이트리퍼 매거진'과 함께 만나보세요.`) + **중앙 작은 흰색 사각형 팔로우 배지**(`540×104px`, 모서리 반지름 `14px`, `#FFFFFF` 바탕 + 은은한 그림자 / 좌측 `channel_logo_dark.png` `58×58px` + 중앙 `daytripper_mag` `30px` Bold `#18181F` + 우측 `#4A6CF7` 파란 버튼 `122×52px` `radius 11px` `팔로우` `30px` Bold + 마우스 커서 아이콘) + `- 실시간 소식 받아보기 -` + 출처 요약 + 하단 중앙 반투명(`65%`) 속이 투명한 흰색 라인 심볼(`y: 1230px`). 흰색 박스 워드마크는 사용하지 않는다.
 - **실행 예시**:

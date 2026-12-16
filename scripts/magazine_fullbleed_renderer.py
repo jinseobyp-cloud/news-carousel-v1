@@ -384,9 +384,6 @@ def _render_cover(slide: dict, bible: dict, base_dir: Path, wm_path: Path, mg_pa
     pad_x = 70
     max_w = CARD_W - pad_x * 2
 
-    # 좌측 상단 공식 원형 채널 로고 (x: 70px, y: 54px)
-    _paste_logo_scaled(canvas, mg_path, target_h=78, pos=(pad_x, 54), opacity=0.98)
-
     # 우측 상단 사진 출처 표기 (예: ©사진 MBN, ©AI Editorial)
     _draw_top_right_credit(canvas, slide)
 
@@ -425,9 +422,6 @@ def _render_body(slide: dict, bible: dict, base_dir: Path, mg_path: Path, idx: i
     canvas = _apply_bottom_gradient(bg, start_ratio=0.55, max_alpha=235)
     canvas = _apply_subtle_top_scrim(canvas, height=130, max_alpha=85)
     draw = ImageDraw.Draw(canvas)
-
-    # 좌측 상단 공식 원형 채널 로고 (우측 상단 ©출처와 시각적 균형)
-    _paste_logo_scaled(canvas, mg_path, target_h=50, pos=(60, 34), opacity=0.95)
 
     # 우측 상단(x: 1020px, y: 45px, 우측 정렬) ©출처명
     _draw_top_right_credit(canvas, slide)

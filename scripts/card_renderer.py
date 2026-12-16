@@ -397,15 +397,12 @@ def render_slide(
     pad_x = 84
     max_text_w = w - pad_x * 2
 
-    # 4. 상단 좌측 공식 원형 로고 + 카테고리 배지 (우측 상단 페이지 번호 배지 1/8은 무조건 미표시!)
+    # 4. 상단 좌측 카테고리 배지 (좌측 상단 로고 미표시, 우측 상단 페이지 번호 배지 1/8도 미표시)
     cat_label = CATEGORY_KO.get(bible.get("category", "economy"), "뉴스")
     kicker = slide.get("kicker") or cat_label
     f_kicker = ImageFont.truetype(str(bold_font_path), 28)
     top_y = 140 if reels_mode else 78
-    logo_sz = 56
-    logo_drawn = _paste_channel_logo(canvas, logo_sz, (pad_x, top_y - 2), opacity=0.98)
-    draw = ImageDraw.Draw(canvas, "RGBA")
-    badge_x = pad_x + (logo_sz + 16 if logo_drawn else 0)
+    badge_x = pad_x
     acc = th["accent"]
     badge_txt = f"{cat_label}  ·  {kicker}" if kicker != cat_label else cat_label
     btw = draw.textlength(badge_txt, font=f_kicker)

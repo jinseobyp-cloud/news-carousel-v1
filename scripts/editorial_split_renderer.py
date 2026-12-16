@@ -362,15 +362,11 @@ def render_editorial_split_slide(
         sub_h = len(s_lines) * int(round(f_sub.size * 1.48)) if s_lines else 0
         start_y = max(560, 1200 - head_h - sub_h - 36)
 
-        # 표지 좌측 상단 공식 원형 로고
-        _paste_channel_logo(bg, 68, (pad_x, 50), opacity=0.98)
-        draw = ImageDraw.Draw(bg, "RGBA")
-
-        # 주황 알약 카테고리 배지 (press_photo 또는 단독 1장 모드는 좌측 상단 로고 옆 배치)
+        # 주황 알약 카테고리 배지 (좌측 상단 로고 미표시)
         bw = draw.textlength(cat_txt, font=f_badge)
         is_press_cover = (bible.get("photo_mode") == "press_photo") or (bible.get("render", {}).get("photo_mode") == "press_photo") or is_single
         if is_press_cover:
-            bx = pad_x + 84
+            bx = pad_x
             draw.rounded_rectangle([bx, 58, bx + bw + 44, 110], radius=26, fill=(*AMBER, 255))
             draw.text((bx + 22, 67), cat_txt, font=f_badge, fill=(*ESPRESSO, 255))
         else:
