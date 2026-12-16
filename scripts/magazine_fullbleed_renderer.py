@@ -387,14 +387,19 @@ def _render_cover(slide: dict, bible: dict, base_dir: Path, wm_path: Path, mg_pa
     # 우측 상단 사진 출처 표기 (예: ©사진 MBN, ©AI Editorial)
     _draw_top_right_credit(canvas, slide)
 
-    # 2줄 제목 (Pretendard ExtraBold, 줄간격 1.25)
+    # 제목 (Pretendard ExtraBold, 줄간격 1.25 — 끝 잘림 방지 단계적 축소)
     title_text = _strip_markup(slide.get("headline") or bible.get("title") or "")
     f_title = _load_pretendard("ExtraBold", 74)
     lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
-    # 2줄이 넘쳐 잘릴 경우 66px로 한 번만 부드럽게 축소
-    if len(lines) == 2 and lines[1].endswith("…"):
+    if lines and lines[-1].endswith("…"):
         f_title = _load_pretendard("ExtraBold", 66)
         lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
+    if lines and lines[-1].endswith("…"):
+        f_title = _load_pretendard("ExtraBold", 58)
+        lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=3)
+    if lines and lines[-1].endswith("…"):
+        f_title = _load_pretendard("ExtraBold", 50)
+        lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=3)
 
     line_step = int(round(f_title.size * 1.25))
     title_block_h = len(lines) * line_step - (line_step - f_title.size)
@@ -594,8 +599,8 @@ def _render_ending(slide: dict, bible: dict, base_dir: Path, wm_path: Path, mg_p
     bd.rounded_rectangle(
         [rect_x, rect_y, rect_x + rect_w, rect_y + rect_h],
         radius=rect_r,
-        fill=(255, 255, 255, 18),
-        outline=(255, 255, 255, 235),
+        fill=(0, 0, 0, 0),
+        outline=(255, 255, 255, 240),
         width=2,
     )
     canvas.alpha_composite(box_layer)
