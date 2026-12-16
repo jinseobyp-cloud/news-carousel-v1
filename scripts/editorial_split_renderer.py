@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import face_guard
 from profile_loader import get_profile_logo_path, load_local_profile
 
 CARD_W, CARD_H = 1080, 1350
@@ -307,7 +308,11 @@ def _load_top_image(slide: dict, w: int, h: int, seed_idx: int, bible_dir: Optio
         if not p.is_absolute() and bible_dir is not None:
             p = bible_dir / p
         if p.exists():
-            return _fit_cover(Image.open(p).convert("RGB"), w, h)
+            rgb = Image.open(p).convert("RGB")
+            if is_cover:
+                bg_im, _ = face_guard.compose_person_safe_background(rgb, card_w=w, card_h=h)
+                return bg_im
+            return face_guard.render_safe_frame_canvas(rgb, card_w=w, card_h=h, zone_top=0, zone_bottom=h)
     return _make_editorial_artwork(w, h, seed_idx=seed_idx, is_cover=is_cover)
 
 

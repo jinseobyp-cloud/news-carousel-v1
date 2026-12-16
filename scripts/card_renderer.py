@@ -17,6 +17,7 @@ from typing import Dict, List, Optional, Tuple
 
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import face_guard
 from profile_loader import get_profile_logo_path, load_local_profile
 
 CARD_W, CARD_H = 1080, 1350
@@ -374,7 +375,7 @@ def render_slide(
         if not p.is_absolute() and bible_dir is not None:
             p = bible_dir / p
         if p.exists():
-            canvas = fit_cover(Image.open(p).convert("RGB"), w, h)
+            canvas, _ = face_guard.compose_person_safe_background(Image.open(p).convert("RGB"), card_w=w, card_h=h)
         elif mode == "ai_editorial":
             canvas = render_ai_abstract_editorial(w, h, theme_name, slide["index"])
         else:

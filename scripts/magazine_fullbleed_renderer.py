@@ -20,6 +20,7 @@ from typing import Dict, List, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
+import face_guard
 import logo_generator
 from profile_loader import get_profile_logo_path, load_local_profile
 
@@ -109,9 +110,14 @@ def _make_fallback_bg(w: int, h: int, seed_idx: int) -> Image.Image:
     return small.resize((w, h), Image.Resampling.BICUBIC)
 
 
-def _load_slide_background(slide: dict, base_dir: Path, fallback_idx: int = 0) -> Image.Image:
+def _load_slide_background_with_mode(
+    slide: dict,
+    base_dir: Path,
+    fallback_idx: int = 0,
+    force_cover_only: bool = False,
+) -> Tuple[Image.Image, str]:
     """
-    단일 이미지는 1080x1350 풀블리드로 채우고,
+    단일 이미지는 face_guard(원칙 A: 원본 전체 안전 프레임 / 원칙 B: 스마트 크롭)로 자동 배치하고,
     비교 이미지 2장이 있으면 좌우 50:50 세로 분할 콜라주로 자동 합성합니다.
     """
     paths_raw: List[str] = []
@@ -136,15 +142,31 @@ def _load_slide_background(slide: dict, base_dir: Path, fallback_idx: int = 0) -
         canvas = Image.new("RGB", (CARD_W, CARD_H))
         canvas.paste(left_im, (0, 0))
         canvas.paste(right_im, (half_w, 0))
-        # 중앙 미세 분할선
         d = ImageDraw.Draw(canvas)
         d.line([(half_w, 0), (half_w, CARD_H)], fill=(255, 255, 255), width=2)
-        return canvas
+        return canvas, "collage"
 
     if len(resolved) == 1:
-        return _fit_cover(Image.open(resolved[0]).convert("RGB"), CARD_W, CARD_H)
+        with Image.open(resolved[0]) as src:
+            rgb = src.convert("RGB")
+            if force_cover_only:
+                return _fit_cover(rgb, CARD_W, CARD_H), "cover_only"
+            force_sf = bool(slide.get("_force_safe_frame"))
+            return face_guard.compose_person_safe_background(
+                rgb,
+                card_w=CARD_W,
+                card_h=CARD_H,
+                force_safe_frame=force_sf,
+                zone_top=95,
+                zone_bottom=760,
+            )
 
-    return _make_fallback_bg(CARD_W, CARD_H, fallback_idx)
+    return _make_fallback_bg(CARD_W, CARD_H, fallback_idx), "fallback"
+
+
+def _load_slide_background(slide: dict, base_dir: Path, fallback_idx: int = 0) -> Image.Image:
+    bg, _ = _load_slide_background_with_mode(slide, base_dir, fallback_idx=fallback_idx)
+    return bg
 
 
 def _apply_bottom_gradient(img: Image.Image, start_ratio: float = 0.55, max_alpha: int = 242) -> Image.Image:
@@ -476,10 +498,13 @@ def _render_body(slide: dict, bible: dict, base_dir: Path, mg_path: Path, idx: i
     title_step = int(round(f_title.size * 1.28))
     title_block_h = len(title_lines) * title_step - (title_step - f_title.size) if title_lines else 0
 
-    # 하단 중앙 심볼(y: 1295px) 위로 충분한 여백 확보
+    # 하단 중앙 심볼(y: 1295px) 위로 충분한 여백 확보 및 safe_frame 사진 구역(y<=760) 침범 방지
     body_bottom = 1218
     body_top = body_bottom - body_block_h
     title_y = (body_top - 22 - title_block_h) if body_lines else (body_bottom - title_block_h - 14)
+    if title_y < 790:
+        gap = 14
+        title_y = max(790, body_top - gap - title_block_h) if body_lines else max(790, body_bottom - title_block_h - 10)
 
     # 제목 출력 (1~2줄 안전 출력)
     ty = title_y
@@ -555,7 +580,7 @@ def _render_ending(slide: dict, bible: dict, base_dir: Path, wm_path: Path, mg_p
     # 1. 표지(1장) 배경 사진에 약한 가우시안 블러(radius=4) + 약 45% 어두운 오버레이만 적용
     cover_slide = next((s for s in bible.get("slides", []) if s.get("index") == 1), None)
     bg_source = cover_slide if (cover_slide and not slide.get("image_path") and not slide.get("image_paths")) else slide
-    bg = _load_slide_background(bg_source, base_dir, fallback_idx=0)
+    bg, _ = _load_slide_background_with_mode(bg_source, base_dir, fallback_idx=0, force_cover_only=True)
     bg = bg.filter(ImageFilter.GaussianBlur(radius=4))
     canvas = bg.convert("RGBA")
     tint = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 115))  # ~45% opacity
@@ -710,7 +735,25 @@ def render_magazine_fullbleed_slide(
         layout = "magazine_body"
 
     if layout == "magazine_cover":
-        return _render_cover(slide, bible, base_dir, wm_path, mg_path, cfg)
-    if layout == "magazine_ending":
+        out_im = _render_cover(slide, bible, base_dir, wm_path, mg_path, cfg)
+        text_limit = 880
+    elif layout == "magazine_ending":
         return _render_ending(slide, bible, base_dir, wm_path, mg_path, cfg)
-    return _render_body(slide, bible, base_dir, mg_path, idx)
+    else:
+        out_im = _render_body(slide, bible, base_dir, mg_path, idx)
+        text_limit = 790
+
+    # 렌더링 후 인물 잘림·텍스트 겹침 자동 재검수: 문제 시 즉시 원칙 A(safe_frame)로 자동 재렌더링
+    if not slide.get("_force_safe_frame"):
+        faces_after = face_guard.detect_faces(out_im)
+        bad = any(
+            fx <= 10 or (fx + fw) >= (CARD_W - 10) or fy <= 8 or (fy + fh) > text_limit
+            for (fx, fy, fw, fh) in faces_after
+        )
+        if bad:
+            slide["_force_safe_frame"] = True
+            if layout == "magazine_cover":
+                out_im = _render_cover(slide, bible, base_dir, wm_path, mg_path, cfg)
+            else:
+                out_im = _render_body(slide, bible, base_dir, mg_path, idx)
+    return out_im
