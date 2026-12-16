@@ -329,9 +329,9 @@ def ensure_logos(
     기존 호출부 호환을 위해 (wordmark_badge.png, channel_logo.png) 2튜플을 반환합니다.
     """
     cfg = load_channel_config()
-    left = (wordmark_left or cfg.get("wordmark_left") or "daytripper").strip()
+    left = (wordmark_left or cfg.get("wordmark_left") or "your").strip()
     right = (wordmark_right or cfg.get("wordmark_right") or "mag").strip()
-    ini = (initials or cfg.get("initials") or "DT").strip().upper()
+    ini = (initials or cfg.get("initials") or "YM").strip().upper()
     logo_style = (cfg.get("logo_style") or "custom_image").strip().lower()
     official_logo = get_official_logo_path()
 
@@ -364,9 +364,9 @@ def ensure_logos(
                     "wordmark_right": right,
                     "initials": ini,
                     "logo_style": logo_style,
-                    "logo_path": "assets/logos/channel_logo.png",
-                    "channel_handle": cfg.get("channel_handle", "@daytripper_mag"),
-                    "channel_name_ko": cfg.get("channel_name_ko", "데이트리퍼 매거진"),
+                    "logo_path": cfg.get("logo_path", "local_profile/channel_logo.png"),
+                    "channel_handle": cfg.get("channel_handle", "@your_instagram_id"),
+                    "channel_name_ko": cfg.get("channel_name_ko", "내 채널 한글 이름"),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -393,8 +393,8 @@ def ensure_logos(
                     "wordmark_right": right,
                     "initials": ini,
                     "logo_style": logo_style,
-                    "channel_handle": cfg.get("channel_handle", "@daytripper_mag"),
-                    "channel_name_ko": cfg.get("channel_name_ko", "데이트리퍼 매거진"),
+                    "channel_handle": cfg.get("channel_handle", "@your_instagram_id"),
+                    "channel_name_ko": cfg.get("channel_name_ko", "내 채널 한글 이름"),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -406,4 +406,5 @@ def ensure_logos(
 
 if __name__ == "__main__":
     wm, mg = ensure_logos(force=True)
-    print(f"[로고 생성 완료 (@daytripper_mag)]\n  - 워드마크:   {wm}\n  - 심볼:       {mg}\n  - 프로필배지: {PROFILE_BADGE_PATH}")
+    _p = load_channel_config()
+    print(f"[로고 생성 완료 ({_p.get('channel_handle', '@your_instagram_id')})]\n  - 워드마크:   {wm}\n  - 심볼:       {mg}\n  - 프로필배지: {PROFILE_BADGE_PATH}")

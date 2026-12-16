@@ -271,6 +271,9 @@ def build_bible(
         badge_map = {"animal": "반려이야기", "heartwarming": "따뜻한 사연", "trivia_humor": "해외 화제"}
         viral_badge = badge_map.get(story_type, "해외 사연")
 
+        _prof = load_local_profile()
+        _prof_brand = _prof.get("brand_label", "your_brand_name")
+        _prof_handle = _prof.get("channel_handle", "@your_instagram_id")
         bible = {}
         for attempt in range(1, 3):
             if is_split:
@@ -310,8 +313,8 @@ def build_bible(
     "show_page_badge": false,
     "bottom_scrim": true,
     "output_root": "E:\\\\인스타 카드뉴스\\\\완성본",
-    "brand_label": "daytripper mag",
-    "channel_handle": "@daytripper_mag",
+    "brand_label": "{_prof_brand}",
+    "channel_handle": "{_prof_handle}",
     "footer_source_label": "AI 일러스트 재구성"
   }},
   "slides": [
@@ -515,6 +518,9 @@ def build_bible(
             sample_slides_json = "[\n    " + ",\n    ".join(sample_list) + "\n  ]"
 
         extra_warn = ""
+        _prof = load_local_profile()
+        _prof_brand = _prof.get("brand_label", "your_brand_name")
+        _prof_handle = _prof.get("channel_handle", "@your_instagram_id")
         bible = {}
         for attempt in range(1, 3):
             press_prompt = f"""당신은 인스타그램 시사 매거진 `@news100.society` 스타일의 수석 뉴스 에디터입니다.
@@ -752,8 +758,8 @@ def build_bible(
     "show_page_badge": false,
     "bottom_scrim": true,
     "output_root": "E:\\\\인스타 카드뉴스\\\\완성본",
-    "brand_label": "daytripper mag",
-    "channel_handle": "@daytripper_mag",
+    "brand_label": "{_prof_brand}",
+    "channel_handle": "{_prof_handle}",
     "footer_source_label": "그래픽 AI 재구성"
   }},
   "slides": [
