@@ -429,26 +429,45 @@ def _render_body(slide: dict, bible: dict, base_dir: Path, mg_path: Path, idx: i
     pad_x = 75
     max_w = CARD_W - pad_x * 2
 
-    # 제목(Pretendard Bold 44px) + 같은 줄 우측 보조정보(Pretendard SemiBold 26px)
-    title_text = " ".join(_strip_markup(slide.get("headline") or "").split())
+    # 제목(Pretendard Bold 44px) + 본문(Pretendard Light 30px)
+    # subtext가 비어 있고 headline에 줄바꿈이나 2문장 이상이 들어온 경우 자동으로 제목/본문 분리 (글자 잘림 방지)
+    raw_hl = _strip_markup(slide.get("headline") or "").strip()
+    raw_sub = _strip_markup(slide.get("subtext") or "").strip()
+    if not raw_sub and "\n" in raw_hl:
+        parts = [p.strip() for p in raw_hl.split("\n") if p.strip()]
+        if len(parts) >= 2:
+            raw_hl = parts[0]
+            raw_sub = " ".join(parts[1:])
+    elif not raw_sub and len(raw_hl) > 36 and ". " in raw_hl:
+        first_s, rest_s = raw_hl.split(". ", 1)
+        if rest_s.strip():
+            raw_hl = first_s.strip() + "."
+            raw_sub = rest_s.strip()
+
+    title_text = " ".join(raw_hl.split())
     meta_text = " ".join(_strip_markup(slide.get("hero_stat") or slide.get("kicker") or slide.get("date_label") or "").split())
 
     f_title = _load_pretendard("Bold", 44)
     f_meta = _load_pretendard("SemiBold", 26)
     f_body = _load_pretendard("Light", 30)
 
-    # 본문 3줄 (줄간격 1.48, #EAEAEF)
-    body_text = _strip_markup(slide.get("subtext") or "")
-    body_lines = _wrap_lines(draw, body_text, f_body, max_w, max_lines=3)
-    body_step = int(round(30 * 1.48))  # ~44px
-    body_block_h = len(body_lines) * body_step - (body_step - 30) if body_lines else 0
+    # 본문 (최대 4줄까지 허용해 잘림 방지, 넘치면 27px로 축소)
+    body_text = " ".join(raw_sub.split())
+    body_lines = _wrap_lines(draw, body_text, f_body, max_w, max_lines=4) if body_text else []
+    if body_lines and body_lines[-1].endswith("…"):
+        f_body = _load_pretendard("Light", 27)
+        body_lines = _wrap_lines(draw, body_text, f_body, max_w, max_lines=4)
+    body_step = int(round(f_body.size * 1.48))
+    body_block_h = len(body_lines) * body_step - (body_step - f_body.size) if body_lines else 0
 
-    # 제목 자동 줄바꿈 (긴 문장이 화면 우측 밖으로 잘리지 않도록 최대 2줄 보호)
+    # 제목 자동 줄바꿈 (넘치면 38px/34px로 부드럽게 축소해 끝 잘림 방지)
     title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
-    if len(title_lines) >= 2 and not body_lines:
-        # body가 비어 있으면 제목 크기를 40px로 살짝 낮춰 여백 확보
-        f_title = _load_pretendard("Bold", 40)
-        title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
+    if title_lines and title_lines[-1].endswith("…"):
+        f_title = _load_pretendard("Bold", 38)
+        title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=3)
+    if title_lines and title_lines[-1].endswith("…"):
+        f_title = _load_pretendard("Bold", 34)
+        title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=4)
     title_step = int(round(f_title.size * 1.28))
     title_block_h = len(title_lines) * title_step - (title_step - f_title.size) if title_lines else 0
 
