@@ -319,9 +319,19 @@ def run_full_pipeline(args) -> bool:
                 forced_theme = "magazine_fullbleed"
         except Exception:
             pass
+    effective_cards = getattr(args, "cards", 0) or 0
+    if effective_cards <= 0 and raw_json.exists():
+        try:
+            _raw_data = json.loads(raw_json.read_text(encoding="utf-8"))
+            effective_cards = int(_raw_data.get("recommended_cards") or 0)
+        except Exception:
+            effective_cards = 0
+    if effective_cards <= 0:
+        effective_cards = 7
+
     build_cmd = [
         sys.executable, str(scripts_dir / "news_bible_builder.py"),
-        str(raw_json), "--cards", str(args.cards), "--lang", args.lang, "--theme", forced_theme, "--photo-mode", photo_mode, "--out", str(bible_json)
+        str(raw_json), "--cards", str(effective_cards), "--lang", args.lang, "--theme", forced_theme, "--photo-mode", photo_mode, "--out", str(bible_json)
     ]
     if args.viral_remake:
         build_cmd += ["--viral-remake"]
@@ -365,7 +375,7 @@ def main():
     p_run.add_argument("--input-text", default="")
     p_run.add_argument("--capture-img", default="")
     p_run.add_argument("--theme", choices=["magazine_fullbleed", "editorial_split", "default"], default="magazine_fullbleed")
-    p_run.add_argument("--cards", type=int, default=7)
+    p_run.add_argument("--cards", type=int, default=0, help="카드 장수(1~9). 0이면 확보된 고유 사진 장수에 맞춰 자동 추천")
     p_run.add_argument("--lang", default="ko")
 
     args = ap.parse_args()

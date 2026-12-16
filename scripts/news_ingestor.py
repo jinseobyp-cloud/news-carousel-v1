@@ -822,6 +822,33 @@ def _extract_article_and_photo(url: str) -> dict:
     return out
 
 
+def _compute_dhash(im) -> int:
+    """Pillow 이미지의 64비트 dHash(지각적 차이 해시)를 계산합니다."""
+    from PIL import Image
+    gray = im.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+    px = list(gray.getdata())
+    bits = 0
+    for row in range(8):
+        base = row * 9
+        for col in range(8):
+            if px[base + col] > px[base + col + 1]:
+                bits |= 1 << (row * 8 + col)
+    return bits
+
+
+def _is_near_duplicate_dhash(dhash_val: int, seen_hashes: set, max_dist: int = 8) -> bool:
+    """동일 장면·다른 해상도·재압축 이미지를 dHash 해밍 거리로 판별합니다."""
+    for item in seen_hashes:
+        if isinstance(item, str) and item.startswith("dhash:"):
+            try:
+                prev = int(item[6:])
+                if bin(dhash_val ^ prev).count("1") <= max_dist:
+                    return True
+            except Exception:
+                pass
+    return False
+
+
 def _download_valid_press_photos(candidates: list, save_dir: Path, start_idx: int, seen_hashes: set, seen_urls: set, max_count: int = 9, referer: str = "") -> list:
     """
     후보 이미지 URL을 모두 순서대로 다운로드해 Pillow로 검증:
@@ -874,7 +901,11 @@ def _download_valid_press_photos(candidates: list, save_dir: Path, start_idx: in
             digest = hashlib.sha256(r.content).hexdigest()
             if digest in seen_hashes:
                 continue
+            dhash_val = _compute_dhash(im)
+            if _is_near_duplicate_dhash(dhash_val, seen_hashes, max_dist=8):
+                continue
             seen_hashes.add(digest)
+            seen_hashes.add(f"dhash:{dhash_val}")
             seen_urls.add(norm_url)
 
             orig_name = Path(urllib.parse.urlparse(img_url).path).name or f"press_{cur_idx:02d}.jpg"
@@ -889,6 +920,7 @@ def _download_valid_press_photos(candidates: list, save_dir: Path, start_idx: in
                 "width": w,
                 "height": h,
                 "sha256": digest,
+                "dhash": str(dhash_val),
             })
             cur_idx += 1
         except Exception:
@@ -1091,9 +1123,10 @@ def ingest_press_photo(category: str, query: str = "", input_url: str = "", work
         },
         "photos": visual_rights,
     }
+    recommended_cards = 1 if photo_count <= 1 else min(9, photo_count + 1)
     vr_path.write_text(json.dumps(vr_doc, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"  [4/4] 보도사진 {photo_count}장 저장 완료 -> {photo_dir}")
-    print(f"        시각 권리 증빙 저장 완료 -> {vr_path}")
+    print(f"  [4/4] 고유 보도사진 {photo_count}장 저장 완료 (중복 제외) -> 추천 카드 장수: {recommended_cards}장")
+    print(f"        저장 경로: {photo_dir} | 시각 권리 증빙: {vr_path}")
 
     return {
         "topic": sources[0]["title"] if sources else search_q,
@@ -1101,6 +1134,8 @@ def ingest_press_photo(category: str, query: str = "", input_url: str = "", work
         "date": today_ymd,
         "ingest_mode": "press_photo",
         "photo_mode": "press_photo",
+        "unique_photo_count": photo_count,
+        "recommended_cards": recommended_cards,
         "search_keywords": search_q,
         "primary_url": input_url or sources[0].get("url", ""),
         "source_excerpt": "\n".join(body_excerpts)[:4500],

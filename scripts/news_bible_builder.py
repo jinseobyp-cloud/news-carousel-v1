@@ -132,14 +132,54 @@ def _make_slug(text: str) -> str:
     return f"news-{datetime.datetime.now().strftime('%H%M%S')}"
 
 
+def _compute_image_dhash(path_str: str) -> int:
+    """로컬 이미지 파일의 64비트 dHash를 계산합니다. 실패 시 -1."""
+    try:
+        from PIL import Image
+        with Image.open(path_str) as im:
+            gray = im.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+            px = list(gray.getdata())
+        bits = 0
+        for row in range(8):
+            base = row * 9
+            for col in range(8):
+                if px[base + col] > px[base + col + 1]:
+                    bits |= 1 << (row * 8 + col)
+        return bits
+    except Exception:
+        return -1
+
+
+def _deduplicate_photo_items(items: list, max_dist: int = 8) -> list:
+    """동일 경로·동일 장면(dHash 해밍 거리 <= 8) 중복 사진을 완전히 제외합니다."""
+    unique = []
+    seen_paths = set()
+    seen_dhashes = []
+    for item in items:
+        lp = str(item.get("local_photo_path") or "").strip()
+        if not lp or not Path(lp).exists():
+            continue
+        norm_p = str(Path(lp).resolve())
+        if norm_p in seen_paths:
+            continue
+        dh = _compute_image_dhash(lp)
+        if dh >= 0 and any(bin(dh ^ prev).count("1") <= max_dist for prev in seen_dhashes):
+            continue
+        seen_paths.add(norm_p)
+        if dh >= 0:
+            seen_dhashes.append(dh)
+        unique.append(item)
+    return unique
+
+
 def _select_press_photos_diverse(sources: list, needed: int = 7) -> list:
     """
-    슬라이드마다 가급적 서로 다른 언론사 사진을 배정한다.
+    [1카드 1고유 사진 원칙]
+    슬라이드마다 서로 다른 고유 사진만 배정하며, 이미 사용한 사진을 절대 재사용하지 않습니다.
     1차: 언론사 중복 없이 1장씩 선택
-    2차: 부족하면 나머지 유효 사진으로 보충
-    3차: 그래도 부족하면 기존 유효 사진을 순환 재사용
+    2차: 부족하면 나머지 미사용 고유 사진으로 보충 (순환 재사용 금지)
     """
-    valid = [s for s in sources if s.get("local_photo_path") and Path(s["local_photo_path"]).exists()]
+    valid = _deduplicate_photo_items(sources)
     if not valid:
         return []
     picked = []
@@ -161,10 +201,6 @@ def _select_press_photos_diverse(sources: list, needed: int = 7) -> list:
             used_paths.add(lp)
             if len(picked) >= needed:
                 return picked
-    idx = 0
-    while len(picked) < needed:
-        picked.append(valid[idx % len(valid)])
-        idx += 1
     return picked
 
 
@@ -445,10 +481,22 @@ def build_bible(
         needed_photos = max(1, cards)
         raw_press_photos = raw.get("press_photos") or []
         if raw_press_photos:
-            # 단일 기사의 다중 본문 사진(press_01, press_02, press_03...)을 겹치지 않게 순서대로 우선 배정
-            photo_slots = [p for p in raw_press_photos if p.get("local_photo_path")][:max(1, needed_photos)]
+            # 단일/다중 기사의 고유 보도사진을 중복 없이 순서대로 배정
+            photo_slots = _deduplicate_photo_items(raw_press_photos)[:max(1, needed_photos)]
         else:
             photo_slots = _select_press_photos_diverse(sources_list, needed=max(1, needed_photos))
+
+        # [중복 사진 제외 & 1카드 1고유 사진 원칙]
+        # 확보된 고유 사진 장수에 맞춰 카드 장수를 자동 제한 (사진 재사용 및 단색 카드 억지 연장 금지)
+        unique_cnt = len(photo_slots)
+        if unique_cnt >= 1:
+            max_cards_by_photos = 1 if (unique_cnt == 1 and cards == 1) else min(9, unique_cnt + 1)
+            if cards > max_cards_by_photos:
+                print(
+                    f"[1카드 1고유 사진 원칙] 확보된 고유 사진 {unique_cnt}장에 맞춰 "
+                    f"카드 장수를 {cards}장 -> {max_cards_by_photos}장으로 자동 조정합니다."
+                )
+                cards = max_cards_by_photos
 
         if cards == 1:
             role_desc = (
@@ -460,47 +508,17 @@ def build_bible(
                 f'[{{"index": 1, "layout": "single_card", "visual_mode": "press_photo", "badge": "{cat_ko}", '
                 f'"headline": "첫 줄 제목\\n[[핵심단어]] 요약", "subtext": "핵심 사실을 2~3줄로 간결하게 요약했습니다.", "is_ending": true}}]'
             )
-        elif cards <= 3:
-            n_mid = cards - 1
-            role_desc = (
-                f"- **1장 (index 1, 표지)**: `\"layout\": \"cover_box_highlight\"`, `\"badge\": \"{cat_ko}\"`, headline 2줄(`[[핵심단어]]`), subtext 1줄.\n"
-                f"- **2~{cards}장 ({n_mid}장, 상하 분할 본문)**: `\"layout\": \"split_numbered\"`, `\"number\": \"01\"`~`\"{n_mid:02d}\"`, "
-                f"headline 2~3줄 요약(`-했습니다`). 마지막 {cards}장은 `\"is_ending\": true`."
-            )
-            sample_list = [
-                f'{{"index": 1, "layout": "cover_box_highlight", "visual_mode": "press_photo", "badge": "{cat_ko}", "headline": "첫 줄 제목\\n[[핵심단어]] 요약", "subtext": "부제 한 줄"}}'
-            ]
-            for j in range(1, n_mid + 1):
-                end_flag = ', "is_ending": true' if j == n_mid else ""
-                sample_list.append(
-                    f'{{"index": {j + 1}, "layout": "split_numbered", "number": "{j:02d}", "visual_mode": "press_photo", "headline": "본문 2~3줄 요약입니다."{end_flag}}}'
-                )
-            sample_slides_json = "[\n    " + ",\n    ".join(sample_list) + "\n  ]"
-        elif cards <= 6:
-            n_mid = cards - 2
-            role_desc = (
-                f"- **1장 (index 1, 표지)**: `\"layout\": \"cover_box_highlight\"`, `\"badge\": \"{cat_ko}\"`, headline 2줄(`[[핵심단어]]`), subtext 1줄.\n"
-                f"- **2~{cards - 1}장 ({n_mid}장, 상하 분할 본문)**: `\"layout\": \"split_numbered\"`, `\"number\": \"01\"`~`\"{n_mid:02d}\"`, headline 2~3줄 요약(`-했습니다`).\n"
-                f"- **{cards}장 (index {cards}, `쟁점` 정리 카드)**: `\"layout\": \"issue_vertical_bar\"`, `\"kicker\": \"쟁점\"`, headline 1~2줄, subtext 5~6줄(마지막은 질문형), `\"is_ending\": true`."
-            )
-            sample_list = [
-                f'{{"index": 1, "layout": "cover_box_highlight", "visual_mode": "press_photo", "badge": "{cat_ko}", "headline": "첫 줄 제목\\n[[핵심단어]] 요약", "subtext": "부제 한 줄"}}'
-            ]
-            for j in range(1, n_mid + 1):
-                sample_list.append(
-                    f'{{"index": {j + 1}, "layout": "split_numbered", "number": "{j:02d}", "visual_mode": "press_photo", "headline": "본문 2~3줄 요약입니다."}}'
-                )
-            sample_list.append(
-                f'{{"index": {cards}, "layout": "issue_vertical_bar", "visual_mode": "typo_data_card", "kicker": "쟁점", "headline": "핵심 쟁점 소제목", "subtext": "심층 요약 5~6줄... 여러분의 생각은 어떠신가요?", "is_ending": true}}'
-            )
-            sample_slides_json = "[\n    " + ",\n    ".join(sample_list) + "\n  ]"
         else:
-            n_mid = cards - 3
+            n_mid = max(0, cards - 2)
+            mid_desc = (
+                f"- **2~{cards - 1}장 ({n_mid}장, 본문 보도사진 카드)**: `\"layout\": \"split_numbered\"`, `\"number\": \"01\"`~`\"{n_mid:02d}\"`, "
+                f"headline 2~3줄 요약(`-했습니다`). 각 장마다 서로 다른 고유 사진 1장씩 배정.\n"
+                if n_mid > 0 else ""
+            )
             role_desc = (
                 f"- **1장 (index 1, 표지)**: `\"layout\": \"cover_box_highlight\"`, `\"badge\": \"{cat_ko}\"`, headline 2줄(`[[핵심단어]]`), subtext 1줄.\n"
-                f"- **2~{cards - 2}장 ({n_mid}장, 상하 분할 본문)**: `\"layout\": \"split_numbered\"`, `\"number\": \"01\"`~`\"{n_mid:02d}\"`, headline 2~3줄 요약(`-했습니다`).\n"
-                f"- **{cards - 1}장 (index {cards - 1}, `쟁점` 정리 카드)**: `\"layout\": \"issue_vertical_bar\"`, `\"kicker\": \"쟁점\"`, headline 1~2줄, subtext 5~6줄(마지막은 질문형).\n"
-                f"- **{cards}장 (index {cards}, `댓글 반응` 요약 카드)**: `\"layout\": \"reaction_boxes\"`, `\"kicker\": \"댓글 반응\"`, `\"headline\": \"네티즌 반응은\"`, `\"reaction_meta\": \"관련 보도 {len(unique_outlets)}곳 · 주요 여론 요약\"`, `\"reactions\"`: 5~6개 익명 여론, `\"is_ending\": true`."
+                f"{mid_desc}"
+                f"- **{cards}장 (index {cards}, 엔딩)**: `\"layout\": \"magazine_ending\"`, `\"is_ending\": true` (표지 배경의 은은한 실루엣 위에 채널 팔로우 배지 배치)."
             )
             sample_list = [
                 f'{{"index": 1, "layout": "cover_box_highlight", "visual_mode": "press_photo", "badge": "{cat_ko}", "headline": "첫 줄 제목\\n[[핵심단어]] 요약", "subtext": "부제 한 줄"}}'
@@ -510,10 +528,7 @@ def build_bible(
                     f'{{"index": {j + 1}, "layout": "split_numbered", "number": "{j:02d}", "visual_mode": "press_photo", "headline": "본문 2~3줄 요약입니다."}}'
                 )
             sample_list.append(
-                f'{{"index": {cards - 1}, "layout": "issue_vertical_bar", "visual_mode": "typo_data_card", "kicker": "쟁점", "headline": "핵심 쟁점 소제목", "subtext": "심층 요약 5~6줄... 여러분의 생각은 어떠신가요?"}}'
-            )
-            sample_list.append(
-                f'{{"index": {cards}, "layout": "reaction_boxes", "visual_mode": "typo_data_card", "kicker": "댓글 반응", "reaction_meta": "관련 보도 {len(unique_outlets)}곳 · 주요 여론 요약", "headline": "네티즌 반응은", "reactions": ["반응1", "반응2", "반응3", "반응4", "반응5"], "is_ending": true}}'
+                f'{{"index": {cards}, "layout": "magazine_ending", "visual_mode": "press_photo", "headline": "새로운 소식", "is_ending": true}}'
             )
             sample_slides_json = "[\n    " + ",\n    ".join(sample_list) + "\n  ]"
 
@@ -523,7 +538,7 @@ def build_bible(
         _prof_handle = _prof.get("channel_handle", "@your_instagram_id")
         bible = {}
         for attempt in range(1, 3):
-            press_prompt = f"""당신은 인스타그램 시사 매거진 `@news100.society` 스타일의 수석 뉴스 에디터입니다.
+            press_prompt = f"""당신은 인스타그램 시사 매거진 `{_prof_handle}` 스타일의 수석 뉴스 에디터입니다.
 아래 `fact_sheet`만을 재료로 **원문 문장을 절대 베끼지 않고 완전히 새로운 제3자 설명체(`-했습니다`)**로 **정확히 {cards}장**짜리 카드뉴스를 작성하세요.
 {extra_warn}
 
@@ -555,8 +570,8 @@ def build_bible(
     "show_page_badge": false,
     "bottom_scrim": true,
     "output_root": "E:\\\\인스타 카드뉴스\\\\완성본",
-    "brand_label": "@news100.society",
-    "channel_handle": "@news100.society",
+    "brand_label": "{_prof_brand}",
+    "channel_handle": "{_prof_handle}",
     "footer_source_label": "보도사진"
   }},
   "slides": {sample_slides_json}
@@ -604,16 +619,24 @@ def build_bible(
                         sl["image_license"] = f"Press photo editorial use — credit: {outlet}"
                     else:
                         sl["visual_mode"] = "typo_data_card"
-                elif tot <= 3:
+                elif is_last:
+                    # 엔딩 카드는 표지 배경의 블러 실루엣을 사용 (고유 사진 추가 소모/중복 없음)
+                    sl["layout"] = "magazine_ending"
+                    sl["is_ending"] = True
+                    if photo_slots:
+                        sl["visual_mode"] = "press_photo"
+                    else:
+                        sl["visual_mode"] = "typo_data_card"
+                else:
                     if idx_0 == 0:
-                        sl["layout"] = "cover_box_highlight"
+                        sl["layout"] = "magazine_cover"
                         sl.setdefault("badge", cat_ko)
                     else:
-                        sl["layout"] = "split_numbered"
+                        sl["layout"] = "magazine_body"
                         sl["number"] = f"{idx_0:02d}"
-                    sl["is_ending"] = is_last
-                    if photo_slots:
-                        ph = photo_slots[idx_0 % len(photo_slots)]
+                    sl["is_ending"] = False
+                    if idx_0 < len(photo_slots):
+                        ph = photo_slots[idx_0]
                         outlet = ph.get("outlet") or lead_outlet
                         sl["visual_mode"] = "press_photo"
                         sl["image_path"] = ph["local_photo_path"]
@@ -625,80 +648,6 @@ def build_bible(
                         sl["image_license"] = f"Press photo editorial use — credit: {outlet}"
                     else:
                         sl["visual_mode"] = "typo_data_card"
-                elif tot <= 6:
-                    if idx_0 == 0:
-                        sl["layout"] = "cover_box_highlight"
-                        sl.setdefault("badge", cat_ko)
-                        if photo_slots:
-                            ph = photo_slots[0]
-                            outlet = ph.get("outlet") or lead_outlet
-                            sl["visual_mode"] = "press_photo"
-                            sl["image_path"] = ph["local_photo_path"]
-                            sl["photo_outlet"] = outlet
-                            sl["photo_credit"] = f"사진 {outlet}"
-                            sl["photo_url"] = ph.get("image_url", "")
-                            sl["photo_source_url"] = ph.get("url", "")
-                            sl["original_filename"] = ph.get("original_filename", "")
-                            sl["image_license"] = f"Press photo editorial use — credit: {outlet}"
-                    elif is_last:
-                        sl["layout"] = "issue_vertical_bar" if sl.get("layout") != "reaction_boxes" else "reaction_boxes"
-                        sl["visual_mode"] = "typo_data_card"
-                        sl.setdefault("kicker", "쟁점" if sl["layout"] == "issue_vertical_bar" else "댓글 반응")
-                        sl["is_ending"] = True
-                    else:
-                        sl["layout"] = "split_numbered"
-                        sl["number"] = f"{idx_0:02d}"
-                        if photo_slots:
-                            ph = photo_slots[idx_0 % len(photo_slots)]
-                            outlet = ph.get("outlet") or lead_outlet
-                            sl["visual_mode"] = "press_photo"
-                            sl["image_path"] = ph["local_photo_path"]
-                            sl["photo_outlet"] = outlet
-                            sl["photo_credit"] = f"사진 {outlet}"
-                            sl["photo_url"] = ph.get("image_url", "")
-                            sl["photo_source_url"] = ph.get("url", "")
-                            sl["original_filename"] = ph.get("original_filename", "")
-                            sl["image_license"] = f"Press photo editorial use — credit: {outlet}"
-                else:
-                    if idx_0 == 0:
-                        sl["layout"] = "cover_box_highlight"
-                        sl.setdefault("badge", cat_ko)
-                        if photo_slots:
-                            ph = photo_slots[0]
-                            outlet = ph.get("outlet") or lead_outlet
-                            sl["visual_mode"] = "press_photo"
-                            sl["image_path"] = ph["local_photo_path"]
-                            sl["photo_outlet"] = outlet
-                            sl["photo_credit"] = f"사진 {outlet}"
-                            sl["photo_url"] = ph.get("image_url", "")
-                            sl["photo_source_url"] = ph.get("url", "")
-                            sl["original_filename"] = ph.get("original_filename", "")
-                            sl["image_license"] = f"Press photo editorial use — credit: {outlet}"
-                    elif idx_0 == tot - 2:
-                        sl["layout"] = "issue_vertical_bar"
-                        sl["visual_mode"] = "typo_data_card"
-                        sl["kicker"] = "쟁점"
-                    elif is_last:
-                        sl["layout"] = "reaction_boxes"
-                        sl["visual_mode"] = "typo_data_card"
-                        sl["kicker"] = "댓글 반응"
-                        sl.setdefault("reaction_meta", f"관련 보도 {len(unique_outlets)}곳 · 주요 여론 요약")
-                        sl.setdefault("headline", "네티즌 반응은")
-                        sl["is_ending"] = True
-                    else:
-                        sl["layout"] = "split_numbered"
-                        sl["number"] = f"{idx_0:02d}"
-                        if photo_slots:
-                            ph = photo_slots[idx_0 % len(photo_slots)]
-                            outlet = ph.get("outlet") or lead_outlet
-                            sl["visual_mode"] = "press_photo"
-                            sl["image_path"] = ph["local_photo_path"]
-                            sl["photo_outlet"] = outlet
-                            sl["photo_credit"] = f"사진 {outlet}"
-                            sl["photo_url"] = ph.get("image_url", "")
-                            sl["photo_source_url"] = ph.get("url", "")
-                            sl["original_filename"] = ph.get("original_filename", "")
-                            sl["image_license"] = f"Press photo editorial use — credit: {outlet}"
 
             # press_photo 모드도 최종적으로 단일 기본 테마(magazine_fullbleed) + 표지/본문/엔딩 구조 강제
             _enforce_magazine_structure(bible, cards=cards)
