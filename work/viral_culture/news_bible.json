@@ -1,0 +1,154 @@
+{
+  "date": "20261216",
+  "category": "culture",
+  "slug": "young-scholar-journey",
+  "title": "소년, 학문의 바다를 항해하다",
+  "caption": "남들보다 조금 일찍, 학문의 깊은 세계에 발을 들인 소년의 이야기입니다. \n\n지식에 대한 순수한 열정은 때로 우리를 가장 먼 곳까지 데려다주곤 하죠. 복잡한 수식과 고요한 독서실, 그 사이를 채우던 소년의 시간들이 드디어 결실을 맺었습니다. \n\n우리가 꿈꾸던 미래는 결코 멀리 있지 않다는 것을, 소년의 뒷모습을 통해 다시금 느껴봅니다.\n\n해외 온라인 커뮤니티에서 화제가 된 사연을 바탕으로 새롭게 재구성한 콘텐츠입니다.",
+  "pinned_comment": "여러분에게도 남들보다 조금 더 진심을 다해 몰두했던 기억이 있나요? 그 시간들이 지금의 여러분을 만들었을 거예요.",
+  "hashtags": [
+    "따뜻한사연",
+    "성장기",
+    "학구열",
+    "희망",
+    "감동",
+    "카드뉴스"
+  ],
+  "render": {
+    "style_preset": "editorial_split",
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "@news.brief",
+    "channel_handle": "@news.brief",
+    "footer_source_label": "AI 일러스트 재구성"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "layout": "cover_box_highlight",
+      "visual_mode": "typo_data_card",
+      "badge": "따뜻한 사연",
+      "headline": "남들보다 일찍 닿은\n[[지식]]의 세계",
+      "subtext": "한 소년이 학문의 경계를 넘어 새로운 꿈을 향해 나아갑니다.",
+      "ai_prompt": "cinematic stylized illustration, a young student looking at an endless wall of complex mathematical chalk formulas, mystical soft light from a library window, whimsical atmosphere, no text, no watermark",
+      "theme": "warm_paper",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)"
+    },
+    {
+      "index": 2,
+      "layout": "split_numbered",
+      "number": "01",
+      "visual_mode": "typo_data_card",
+      "headline": "보이지 않는 수식의 세계를\n홀로 탐험하던 날들",
+      "subtext": "소년은 또래의 놀이 대신 복잡한 {방정식}의 아름다움에 매료되었습니다.",
+      "ai_prompt": "cinematic stylized illustration, a stack of vintage dusty leather-bound books in a dark library, sunlight filtering through dust motes, peaceful study atmosphere, no text, no watermark",
+      "theme": "dark",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)"
+    },
+    {
+      "index": 3,
+      "layout": "split_numbered",
+      "number": "02",
+      "visual_mode": "typo_data_card",
+      "headline": "고민과 몰입이 반복되던\n칠판 앞의 고요한 시간",
+      "subtext": "정답이 없는 문제 앞에서도 소년은 결코 주저하지 않았습니다.",
+      "ai_prompt": "cinematic stylized illustration, a large wooden chalkboard filled with intricate geometric drawings, an empty wooden chair pushed back, soft morning light, serene academic mood, no text, no watermark",
+      "theme": "dark",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)"
+    },
+    {
+      "index": 4,
+      "layout": "split_numbered",
+      "number": "03",
+      "visual_mode": "typo_data_card",
+      "headline": "스승들의 따뜻한 격려가\n소년의 등을 떠밀어 주었습니다",
+      "subtext": "경이로운 열정을 지켜보던 어른들은 소년의 길을 묵묵히 응원했습니다.",
+      "ai_prompt": "cinematic stylized illustration, silhouettes of mentor figures standing in a circle in a grand university lecture hall, glowing warm light, symbolic of guidance, no text, no watermark",
+      "theme": "dark",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)"
+    },
+    {
+      "index": 5,
+      "layout": "split_numbered",
+      "number": "04",
+      "visual_mode": "typo_data_card",
+      "headline": "드디어 마주한 결실의 순간\n진지한 눈빛으로 건네받은 학위",
+      "subtext": "학위 수여식장, 소년은 이제 어엿한 학자의 무게를 견뎌내기로 했습니다.",
+      "ai_prompt": "cinematic stylized illustration, a formal academic degree scroll tied with a red ribbon lying on a wooden podium, blurry grand hall background, elegant lighting, no text, no watermark",
+      "theme": "dark",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)"
+    },
+    {
+      "index": 6,
+      "layout": "split_numbered",
+      "number": "05",
+      "visual_mode": "typo_data_card",
+      "headline": "창밖으로 쏟아지는 찬란한 미래\n소년은 다시 꿈을 꿉니다",
+      "subtext": "강의실 너머로 펼쳐진 넓은 하늘은 그에게 또 다른 시작을 속삭입니다.",
+      "ai_prompt": "cinematic stylized illustration, a wide view from a tall arched window looking out at a vast, bright blue summer sky, fluffy clouds, sense of freedom and new beginnings, no text, no watermark",
+      "theme": "dark",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)"
+    },
+    {
+      "index": 7,
+      "layout": "issue_vertical_bar",
+      "visual_mode": "typo_data_card",
+      "kicker": "이야기의 여운",
+      "headline": "한 번의 마침표는\n결코 끝이 아닙니다",
+      "subtext": "소년의 학위는 종착역이 아닌, 더 넓은 세계를 항해하기 위한 항해 지도가 되었습니다.\n\n우리의 삶 역시 마찬가지 아닐까요?\n어떤 목표를 달성한 뒤, 당신의 시선은 어디를 향하고 있나요?\n스스로를 믿고 나아가는 용기가 가장 중요합니다.\n지금 이 순간, 당신만의 항해를 시작해보는 건 어떨까요?",
+      "theme": "dark"
+    },
+    {
+      "index": 8,
+      "layout": "reaction_boxes",
+      "visual_mode": "typo_data_card",
+      "kicker": "공감 포인트",
+      "headline": "이런 점이 와닿았어요",
+      "reactions": [
+        "순수한 호기심이 가진 무서운 힘",
+        "옆에서 묵묵히 믿어준 스승들의 온기",
+        "결과보다 아름다웠던 고민의 시간들",
+        "도전하는 사람만이 누리는 새로운 풍경"
+      ],
+      "is_ending": true,
+      "theme": "dark"
+    }
+  ],
+  "sources": [
+    {
+      "outlet": "해외 온라인 커뮤니티 사연 (재구성 참고용)",
+      "title": "사연 컨셉 메모",
+      "url": "",
+      "published_at": "2026-12-16"
+    }
+  ],
+  "source_excerpt": "어린 나이에 최고 수준의 학술적 성취를 이룬 한 청소년의 성장 기록.",
+  "fact_sheet": {
+    "verified_facts": [
+      "소년이 복잡한 수식이 가득한 칠판 앞에서 고민하는 모습",
+      "학구적인 분위기 속에서 조용히 독서에 집중하는 일상",
+      "정장을 차려입고 진지한 표정으로 학위를 건네받는 순간",
+      "강의실 창가 너머로 넓게 펼쳐진 하늘을 바라보며 미소 짓는 모습"
+    ],
+    "key_numbers": []
+  },
+  "story_concept": {
+    "story_type": "heartwarming",
+    "core_plot": "또래보다 일찍 학문의 깊은 영역에 도달한 소년이 학위 수여식을 통해 자신의 열정을 인정받고 새로운 꿈을 향해 나아가는 이야기.",
+    "mood": "희망차고 경이로운 분위기",
+    "subjects": [
+      "학문에 몰두하는 소년",
+      "격려하는 스승들"
+    ],
+    "setting": "엄숙하고도 지적인 분위기의 대학 강의실",
+    "emotional_arc": "기(지식에 대한 순수한 호기심)-승(남다른 속도로 학문을 탐구함)-전(모두의 축하 속에서 결실을 맺음)-결(앞으로 펼쳐질 더 넓은 세계에 대한 기대)",
+    "art_direction": "cinematic stylized illustration",
+    "key_beats": [
+      "소년이 복잡한 수식이 가득한 칠판 앞에서 고민하는 모습",
+      "학구적인 분위기 속에서 조용히 독서에 집중하는 일상",
+      "정장을 차려입고 진지한 표정으로 학위를 건네받는 순간",
+      "강의실 창가 너머로 넓게 펼쳐진 하늘을 바라보며 미소 짓는 모습"
+    ]
+  },
+  "story_tone": "heartwarming"
+}

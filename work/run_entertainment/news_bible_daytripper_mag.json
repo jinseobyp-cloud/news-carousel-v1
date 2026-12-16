@@ -1,0 +1,127 @@
+{
+  "date": "20261216",
+  "category": "entertainment",
+  "slug": "december-idol-brand-reputation",
+  "title": "2026년 12월 아이돌 그룹 브랜드평판 결과",
+  "caption": "연말 가요계를 뜨겁게 달군 아이돌 브랜드평판 순위가 공개되었습니다. 4개월 연속 정상을 지킨 리센느와 그 뒤를 바짝 추격하는 방탄소년단, 에이티즈의 행보를 확인해보세요.",
+  "pinned_comment": "여러분이 응원하는 그룹은 몇 위인가요? 댓글로 함께 나눠주세요!",
+  "hashtags": [
+    "리센느",
+    "방탄소년단",
+    "에이티즈",
+    "브랜드평판",
+    "아이돌랭킹"
+  ],
+  "render": {
+    "style_preset": "magazine_fullbleed",
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "daytripper mag",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper",
+    "footer_right": "Entertainment",
+    "wordmark_left": "daytripper",
+    "wordmark_right": "mag",
+    "initials": "DT"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "layout": "magazine_cover",
+      "visual_mode": "typo_data_card",
+      "badge": "연예",
+      "headline": "2026년 12월,\n아이돌 [[브랜드평판]] 최정상",
+      "subtext": "한 해를 마무리하는 연말 아이돌 그룹 평판 순위가 발표되었다.",
+      "ai_prompt": "conceptual minimalist 3D podium illustration, metallic finish, trophy shape, warm dark espresso and amber background, no text, no people",
+      "theme": "navy",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)"
+    },
+    {
+      "index": 2,
+      "layout": "magazine_body",
+      "number": "01",
+      "visual_mode": "typo_data_card",
+      "headline": "4개월째 1위,\n{리센느}의 독주 체제",
+      "ai_prompt": "abstract 3D rising upward trend graph, glowing amber light, modern architectural lines, no text, no people",
+      "theme": "dark",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)",
+      "subtext": "연말 가요계를 뜨겁게 달군 아이돌 브랜드평판 순위가 공개되었습니다. 4개월 연속 정상을 지킨 리센느와 그 뒤를 바짝 추격하는 방탄소년단, 에이티즈의 행보를 확인해보세요.",
+      "hero_stat": "POINT 01"
+    },
+    {
+      "index": 3,
+      "layout": "magazine_body",
+      "number": "02",
+      "visual_mode": "typo_data_card",
+      "headline": "방탄소년단과 에이티즈,\n상위권 점령",
+      "ai_prompt": "abstract geometric shapes forming a podium stack, dark background with golden highlights, premium aesthetic, no text, no people",
+      "theme": "dark",
+      "image_license": "Fallback to typo_data_card (AI generation unavailable)",
+      "subtext": "연말 가요계를 뜨겁게 달군 아이돌 브랜드평판 순위가 공개되었습니다. 4개월 연속 정상을 지킨 리센느와 그 뒤를 바짝 추격하는 방탄소년단, 에이티즈의 행보를 확인해보세요.",
+      "hero_stat": "POINT 02"
+    },
+    {
+      "index": 4,
+      "layout": "magazine_body",
+      "visual_mode": "typo_data_card",
+      "kicker": "쟁점",
+      "headline": "상위권 변동 없는\n아이돌 시장의 장기화",
+      "subtext": "12월 브랜드평판 순위에서 1위부터 3위까지의 구성은 시장의 견고한 흐름을 보여준다. 리센느가 4개월 연속 선두를 유지하며 대세감을 굳혔고, 방탄소년단과 에이티즈가 뒤를 이어 강력한 팬덤 화력을 증명했다. 신진 그룹의 도약 속에서도 기존 강자들의 영향력이 여전히 압도적임을 시사한다. 한 해 동안 누적된 브랜드 가치가 순위에 그대로 반영된 결과로 풀이된다.",
+      "theme": "dark"
+    },
+    {
+      "index": 5,
+      "layout": "magazine_ending",
+      "visual_mode": "typo_data_card",
+      "kicker": "여론 반응",
+      "headline": "주요 반응은",
+      "reactions": [
+        "리센느의 4개월 연속 1위 기록은 경이롭다",
+        "BTS의 순위권 유지로 브랜드 파워 재확인",
+        "에이티즈의 꾸준한 상위권 안착이 놀랍다",
+        "내년 가요계 판도는 어떻게 변화할지 궁금하다"
+      ],
+      "is_ending": true,
+      "theme": "dark",
+      "subtext": "오늘의 핵심 이슈를 한눈에 정리했습니다.\n여러분의 생각을 댓글로 남겨주세요."
+    }
+  ],
+  "sources": [
+    {
+      "outlet": "일간투데이",
+      "title": "[빅데이터로본다] 아이돌그룹 2026년 12월 브랜드평판... 1위 리센느, 2위 방탄소년단, 3위 에이티즈 - 일간투데이",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFAwVi11ZFJsZHlrTFdfeHNsSzF4NHVleTZ4dVhRMDFYazRqeWVmZWFqRTgyeGFBSGhzc0did0xzdkczTkNlNEFiMkdMX1E2enJPNjVjUnVITzFwTXlSbktmU3hMbWphVTZ5TGRZ?oc=5",
+      "published_at": "2026-12-15"
+    },
+    {
+      "outlet": "지피코리아",
+      "title": "BTS도 에이티즈도 못 막았다…리센느, 4개월째 1위 행진 - 지피코리아",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9Ma09VVTZKRGV2T1NoRWtzd01zWVVlb3BEbkJWcU9Hd3l5bWp3dVZZN3RvUk9kQVFvbmc1NHBXQjgyZnFjd0ZydWp3b2ZSVDlHbkVUdWhjS1JKVHVwSXRRRF92TDMyVm9uU1HSAW5BVV95cUxObGg0dUFNUXY3LWFvSmN5WDBtY2h6dWU3cF9QSnJhTktoakg1Sk1DMnZfcU1maUk3ZWJmd2JzNGx2MXVBeFQ1R3dXbHdyVHZEZ2ZsMDZleURJNExWcVR1UXYtNHZza2lTTW9ldUhrZw?oc=5",
+      "published_at": "2026-12-15"
+    },
+    {
+      "outlet": "스타뉴스",
+      "title": "1위 리센느, 2위 방탄소년단, 3위 에이티즈 - 스타뉴스",
+      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1tN0R6dEh2SFp1bmZtZDVqSHNnTmowQ0pqMnhrWkRiNmo2RC1STk5VZG1YRE45X2o5ZzVzS2U3c04tZDdSQ2hDLW5iakt2OWtFdVhvNFRwT1Y2SmhFWlZ2eWdka2FtMTV4bXZxVV9EdmVQMFRh?oc=5",
+      "published_at": "2026-12-15"
+    }
+  ],
+  "source_excerpt": "아이돌 그룹 브랜드평판에서 리센느가 1위를 차지했으며, 4개월 연속 1위 기록을 이어가고 있음이 확인됨.",
+  "fact_sheet": {
+    "verified_facts": [
+      "2026년 12월 아이돌 그룹 브랜드평판 순위 1위는 리센느임.",
+      "2026년 12월 아이돌 그룹 브랜드평판 순위 2위는 방탄소년단임.",
+      "2026년 12월 아이돌 그룹 브랜드평판 순위 3위는 에이티즈임.",
+      "리센느는 4개월 연속 아이돌 그룹 브랜드평판 1위를 기록함."
+    ],
+    "key_numbers": [
+      "2026년 12월",
+      "1위(리센느)",
+      "2위(방탄소년단)",
+      "3위(에이티즈)",
+      "4개월(연속 1위 기간)"
+    ],
+    "official_quotes": []
+  }
+}

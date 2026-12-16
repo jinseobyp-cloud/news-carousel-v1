@@ -1,0 +1,30 @@
+{
+  "topic": "가디 아이젠코트 이스라엘 신임 총리 등극 및 네타냐후 전 총리 퇴진",
+  "category": "politics",
+  "date": "20261216",
+  "ingest_mode": "input_url",
+  "extraction_method": "trafilatura+url_context",
+  "primary_url": "https://v.daum.net/v/20261216131932247",
+  "search_keywords": "아이젠코트 네타냐후 이스라엘 총리",
+  "source_excerpt": "중도 성향 야샤르당 대표 가디 아이젠코트가 연립 정부를 구성해 통산 19년간 통치해 온 베냐민 네타냐후 전 총리를 누르고 이스라엘 신임 총리로 등극했다. 전문가들은 군 출신인 아이젠코트 정부 출범에도 불구하고 이란 및 하마스에 대한 대외 정책과 안보 원칙에는 큰 변화가 없을 것으로 전망했다.",
+  "facts": [
+    "2026년 12월 10일 중도 성향 야샤르당 대표 가디 아이젠코트(66)가 연립 정부를 구성해 새로운 이스라엘 총리로 등극함.",
+    "베냐민 네타냐후(77) 전 총리는 통산 19년간 통치 끝에 권좌에서 물러남.",
+    "아이젠코트 정부 출범 이후에도 팔레스타인 가자지구 공습이 이어져, 13일 가자 중부 데이르 알발라에서 7세 소녀가 사망함.",
+    "현지 전문가 및 외무부 관계자들은 이란 문제 및 안보 도전 과제가 동일하므로 아이젠코트 정부의 대외 정책에 큰 변화는 없을 것이라고 전망함."
+  ],
+  "sources": [
+    {
+      "outlet": "daum.net",
+      "title": "철권 통치 네타냐후는 왜 권좌에서 내려왔나...현지에서 들어보니",
+      "url": "https://v.daum.net/v/20261216131932247",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "조선일보",
+      "title": "안보 실패 파헤치고 EU에 러브콜… 아이젠코트 ‘네타냐후 지우기’ - 조선일보",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPLUdrMVNwQkp4OHhMYXpYcnNHN0t5YkxOXzNUYnJFQ3dCUkswUDFmR3d2Y09VTDJuWnFqd2d1OGtpelRNdDI2UWVqRFJERWFXQW1pRzBUNllaTmE0MXhPbkpWY09uVFZPWVcyZVppTmF3QmZrc0c5d2xFeW5PMnZ1bUZPckpyR1hkSjNLaGtsQU16cEZhRldDRVhXQUNXdw?oc=5",
+      "published_at": "Mon, 14 Dec 2026 15:53:49 GMT"
+    }
+  ]
+}

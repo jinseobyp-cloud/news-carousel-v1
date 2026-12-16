@@ -1,0 +1,146 @@
+{
+  "date": "20261216",
+  "category": "entertainment",
+  "photo_mode": "press_photo",
+  "slug": "idol-enlistment-lineup-2027",
+  "title": "나 두고 가지마...\n곧 입대 예정인 남돌 라인업",
+  "source_excerpt": "내년 입대가 확정된 아이돌과 97·98라인 및 해병대 입대 계획을 정리한 커뮤니티 화제 글",
+  "caption": "2027년 입대 확정 멤버부터 97·98라인, 그리고 해병대 입대 계획까지.\n곧 국방의 의무를 준비하는 남자 아이돌 라인업을 9장으로 정리했습니다.\n\n건강하게 다녀올 날을 함께 기다려 주세요.\n\n출처: 네이트판 화제 게시글",
+  "pinned_comment": "여러분의 최애는 누구인가요? 댓글로 응원 메시지를 남겨주세요!",
+  "hashtags": [
+    "#남돌입대",
+    "#군백기",
+    "#SF9찬희",
+    "#스트레이키즈리노",
+    "#더보이즈",
+    "#에이티즈",
+    "#김지웅",
+    "#박지훈",
+    "#케이팝뉴스",
+    "#데이트리퍼매거진"
+  ],
+  "sources": [
+    {
+      "outlet": "네이트판",
+      "title": "나 두고 가지마... 곧 입대 예정인 남돌 라인업",
+      "url": "https://pann.nate.com/talk/375772709",
+      "published_at": "2026-12-15"
+    }
+  ],
+  "render": {
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "style_preset": "magazine_fullbleed",
+    "brand_label": "daytripper mag",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper_mag",
+    "footer_right": "entertainment",
+    "wordmark_left": "daytripper",
+    "wordmark_right": "mag",
+    "initials": "DT"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "visual_mode": "press_photo",
+      "layout": "magazine_cover",
+      "headline": "나 두고 가지마...\n곧 입대 예정인 남돌 라인업",
+      "image_path": "all_photos/pann_02.jpg",
+      "image_path_2": "all_photos/pann_03.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    },
+    {
+      "index": 2,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "SF9 찬희",
+      "hero_stat": "2027.01.11 입대",
+      "subtext": "아역 시절부터 오랜 시간 사랑받아 온 SF9 찬희가\n다가오는 1월 입대를 앞두고 있습니다.\n건강히 의무를 마치고 돌아올 날을 팬들이 기다리고 있습니다.",
+      "image_path": "all_photos/pann_02.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    },
+    {
+      "index": 3,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "스트레이키즈 리노",
+      "hero_stat": "2027년 1분기 예정",
+      "subtext": "강렬한 퍼포먼스와 독보적인 음색으로 활약 중인 리노는\n2027년 상반기 군 복무를 시작할 전망입니다.\n입대 전 무대마다 스테이의 뜨거운 응원이 이어지고 있습니다.",
+      "image_path": "all_photos/pann_03.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    },
+    {
+      "index": 4,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "더보이즈 영훈 · 현재",
+      "hero_stat": "97년생 입대 예정",
+      "subtext": "팀의 비주얼과 보컬을 책임지는 97라인 영훈과 현재가\n입대를 준비하는 시기에 접어들었습니다.\n군백기 동안에도 변함없이 기다리겠다는 반응이 이어집니다.",
+      "image_path": "all_photos/pann_05.jpg",
+      "image_path_2": "all_photos/pann_07.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    },
+    {
+      "index": 5,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "더보이즈 주연 · 큐",
+      "hero_stat": "98년생 입대 예정",
+      "subtext": "퍼포먼스 라인을 이끄는 주연과 큐 역시 98년생으로\n머지않아 입대 일정을 조율하게 될 라인업입니다.\n연이은 소식에 더비들의 아쉬움과 응원이 함께 커지고 있습니다.",
+      "image_path": "all_photos/pann_11.jpg",
+      "image_path_2": "all_photos/pann_14.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    },
+    {
+      "index": 6,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "에이티즈 홍중 · 성화",
+      "hero_stat": "98년생 입대 예정",
+      "subtext": "에이티즈의 중심축인 맏형 라인 홍중과 성화도\n이제 슬슬 국방의 의무를 준비할 시점입니다.\n글로벌 무대를 누빈 두 사람의 군백기에 관심이 모이고 있습니다.",
+      "image_path": "all_photos/pann_10.jpg",
+      "image_path_2": "all_photos/pann_15.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    },
+    {
+      "index": 7,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "제로베이스원 김지웅",
+      "hero_stat": "98년생 입대 예정",
+      "subtext": "무대와 연기를 넘나들며 활약 중인 김지웅 역시\n98라인으로 입대 예정 명단에 이름을 올렸습니다.\n성숙한 매력과 따뜻한 팬 사랑으로 꾸준한 지지를 받고 있습니다.",
+      "image_path": "all_photos/pann_17.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    },
+    {
+      "index": 8,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "박지훈",
+      "hero_stat": "99년생 · 해병대 계획",
+      "subtext": "가수와 배우로 폭넓게 활동 중인 99년생 박지훈은\n해병대 입대 계획으로 큰 화제를 모았습니다.\n남다른 결정에 팬들의 응원과 아쉬움이 교차하고 있습니다.",
+      "image_path": "all_photos/pann_19.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    },
+    {
+      "index": 9,
+      "visual_mode": "press_photo",
+      "layout": "magazine_ending",
+      "is_ending": true,
+      "headline": "마무리",
+      "subtext": "곧 입대를 앞둔 남돌 라인업을 한눈에 정리했습니다.\n저장해 두고 언제든 다시 확인해 보세요.",
+      "source_summary": "참고: 네이트판 화제 게시글",
+      "image_path": "all_photos/pann_02.jpg",
+      "photo_outlet": "네이트판",
+      "photo_credit": "네이트판"
+    }
+  ]
+}

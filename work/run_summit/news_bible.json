@@ -1,0 +1,171 @@
+{
+  "date": "20261216",
+  "category": "politics",
+  "photo_mode": "press_photo",
+  "slug": "us-china-summit-korean-peninsula",
+  "title": "미중 정상 만찬 오른 한반도\n북미대화 다시 열릴까",
+  "caption": "미국 플로리다 마이애미에서 열린 G20 정상회의 직후 미중 정상 만찬에서 한반도 문제가 주요 의제로 논의됐습니다.\n\n지난 1일 김정은 위원장과 마주 앉았던 시진핑 주석의 중재 역할부터, 비핵화 논의 불가 입장을 고수하는 북한과 곧 열릴 한미정상회담의 관전 포인트까지 6장으로 정리했습니다.\n\n참고: 연합뉴스 외 4곳 보도",
+  "pinned_comment": "이번 미중 만찬과 곧 이어질 한미정상회담, 북미대화 재개의 물꼬가 트일 수 있을까요? 여러분의 전망을 댓글로 남겨 주세요.",
+  "hashtags": [
+    "미중정상회담",
+    "트럼프",
+    "시진핑",
+    "한반도",
+    "북미대화",
+    "한미정상회담",
+    "데이트리퍼매거진"
+  ],
+  "render": {
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "daytripper mag",
+    "style_preset": "magazine_fullbleed",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper_mag",
+    "footer_right": "politics",
+    "wordmark_left": "daytripper",
+    "wordmark_right": "mag",
+    "initials": "DT",
+    "photo_mode": "press_photo",
+    "footer_source_label": "사진 연합뉴스"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "visual_mode": "press_photo",
+      "layout": "magazine_cover",
+      "theme": "navy",
+      "kicker": "외교·안보",
+      "headline": "미중 만찬 테이블 오른 {한반도}\n북미대화 물꼬 트일까",
+      "subtext": "G20 이후 독대한 트럼프·시진핑, 19일 한미정상회담까지",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_summit\\temp_press_photos\\press_09.jpg",
+      "photo_outlet": "SBS Biz",
+      "photo_credit": "사진 SBS Biz",
+      "image_license": "Press photo (SBS Biz 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 2,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "미중 만찬",
+      "headline": "G20 직후 만찬서 한반도 논의",
+      "hero_stat": "12월 15일",
+      "subtext": "트럼프 대통령과 시진핑 주석이 마이애미에서\nG20 폐막 직후 따로 만나 만찬을 가졌습니다.\n신화통신은 한반도 문제가 논의됐다고 전했습니다.",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_summit\\temp_press_photos\\press_08.jpg",
+      "photo_outlet": "YTN",
+      "photo_credit": "사진 YTN",
+      "image_license": "Press photo (YTN 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 3,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "navy",
+      "kicker": "중재 변수",
+      "headline": "시진핑 메신저 역할과 북미 간극",
+      "hero_stat": "12월 1일 북중회담",
+      "subtext": "보름 전 김정은 위원장을 만난 시진핑 주석이\n대화 조건 메시지를 전했을지 주목됩니다.\n북한은 비핵화 불가와 적대 정책 철회를 요구합니다.",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_summit\\temp_press_photos\\press_01.jpg",
+      "photo_outlet": "연합뉴스",
+      "photo_credit": "사진 연합뉴스",
+      "image_license": "Press photo (연합뉴스 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 4,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "한국 외교",
+      "headline": "이재명 대통령, 중·미 연쇄 설득",
+      "hero_stat": "19일 한미회담",
+      "subtext": "이재명 대통령은 G20에서 시진핑 주석에게\n한반도 평화 공존을 위한 역할을 당부했습니다.\n한국시간 19일 한미정상회담서도 설득할 전망입니다.",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_summit\\temp_press_photos\\press_05.jpg",
+      "photo_outlet": "SBS",
+      "photo_credit": "사진 SBS",
+      "image_license": "Press photo (SBS 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 5,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "향후 전망",
+      "headline": "핵심 열쇠 쥔 북한의 탐색전",
+      "hero_stat": "북미대화 관측",
+      "subtext": "북한은 최근 핵시설을 공개하며 몸값을 높이고\n대화 재개 시 최대치를 얻으려 탐색 중입니다.\n다만 트럼프 측의 대화 의지도 변수로 꼽힙니다.",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_summit\\temp_press_photos\\press_02.jpg",
+      "photo_outlet": "연합뉴스",
+      "photo_credit": "사진 연합뉴스",
+      "image_license": "Press photo (연합뉴스 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 6,
+      "visual_mode": "press_photo",
+      "layout": "magazine_ending",
+      "theme": "navy",
+      "kicker": "뉴스 브리핑",
+      "headline": "마무리",
+      "subtext": "미중 만찬 이후 한반도 외교 정세를 정리했습니다.\n저장해 두고 언제든 다시 확인해 보세요.",
+      "source_summary": "참고: 연합뉴스 외 4곳 보도",
+      "photo_outlet": "SBS Biz",
+      "photo_credit": "사진 SBS Biz",
+      "image_license": "Press photo (SBS Biz, 표지 블러 배경)",
+      "is_ending": true
+    }
+  ],
+  "sources": [
+    {
+      "outlet": "연합뉴스",
+      "title": "미중 정상 만찬 테이블에 오른 '한반도'…북미대화 재개 주목",
+      "url": "https://n.news.naver.com/mnews/article/001/0016502766?rc=N&ntype=RANKING",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "SBS Biz",
+      "title": "트럼프·시진핑, G20 폐막 후 2시간 36분 회담",
+      "url": "https://n.news.naver.com/article/374/0000490123",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "SBS",
+      "title": "시진핑, 보름새 남북미 정상 모두 만나…한반도 외교 존재감 과시",
+      "url": "https://n.news.naver.com/article/055/0001250001",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "연합뉴스TV",
+      "title": "미중 정상 한반도 논의…반도체 협력·휴전 연장",
+      "url": "https://n.news.naver.com/article/422/0000720001",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "YTN",
+      "title": "미중 정상회담서 한반도 문제 의견 교환",
+      "url": "https://n.news.naver.com/article/052/0002150001",
+      "published_at": "2026-12-16"
+    }
+  ],
+  "source_excerpt": "15일(현지시간) 미국 플로리다 마이애미에서 G20 정상회의 직후 열린 미중 정상 만찬에서 한반도 문제가 논의됐다. 지난 1일 김정은 위원장과 회담한 시진핑 주석이 북미대화 중재 메시지를 전달했을지 주목되며, 한국시간 19일 예정된 한미정상회담에서도 이재명 대통령이 트럼프 대통령에게 북미대화 재개 노력을 당부할 것으로 전망된다.",
+  "fact_sheet": {
+    "verified_facts": [
+      "12월 15일(현지시간) 미국 플로리다 마이애미에서 G20 정상회의 후 트럼프 대통령과 시진핑 주석이 만찬을 가짐",
+      "중국 신화통신이 미중 정상이 만찬에서 한반도 문제 등을 논의했다고 확인함",
+      "시진핑 주석은 12월 1일 중국을 국빈 방문한 김정은 국무위원장과 정상회담을 진행함",
+      "이재명 대통령은 G20 회의장에서 시 주석에게 한반도 평화 공존을 위한 건설적 노력을 당부함",
+      "한국시간 12월 19일(미 동부시간 18일) 미국에서 한미정상회담이 예정됨"
+    ],
+    "key_numbers": [
+      "12월 15일 (미중 정상 만찬)",
+      "12월 1일 (북중 정상회담)",
+      "12월 19일 (한미 정상회담)"
+    ],
+    "official_quotes": []
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "date": "20261216",
+  "category": "culture",
+  "slug": "hokusai-mannen-bridge",
+  "title": "후지산을 품은 다리,\n호쿠사이의 시선",
+  "caption": "가쓰시카 호쿠사이의 《후가쿠 36경》 중 〈후카가와 만넨바시 아래(深川万年橋下)〉(1830~1832년경).\n\n둥근 목조 아치 다리를 거대한 액자 삼아, 그 아래로 후지산과 에도의 평온한 강 풍경을 한 화면에 담아낸 명화입니다. 서양에서 건너온 원근법과 깊은 쪽빛(베로 블루) 안료가 어우러져 우키요에의 새로운 지평을 열었습니다.\n\n저장해 두고 언제든 천천히 감상해 보세요.\n\n#호쿠사이 #후가쿠36경 #만넨바시 #명화해설 #우키요에 #전시 #문화 #newsbrief",
+  "pinned_comment": "다리 아래 조용히 자리한 후지산과 강가의 낚시꾼까지, 그림 속에서 가장 먼저 눈에 들어온 장면은 어디인가요?",
+  "hashtags": [
+    "#호쿠사이",
+    "#후가쿠36경",
+    "#만넨바시",
+    "#우키요에",
+    "#명화",
+    "#문화"
+  ],
+  "sources": [
+    {
+      "outlet": "Public Domain Artwork",
+      "title": "Katsushika Hokusai, Under the Mannen Bridge at Fukagawa (深川万年橋下), c. 1830-1832",
+      "url": "https://www.metmuseum.org/art/collection/search/45448",
+      "published_at": "1830-1832"
+    }
+  ],
+  "render": {
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "style_preset": "magazine_fullbleed",
+    "brand_label": "news brief",
+    "channel_handle": "@newsbrief",
+    "footer_left": "Hokusai",
+    "footer_right": "Culture",
+    "wordmark_left": "news",
+    "wordmark_right": "brief",
+    "initials": "NB"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "visual_mode": "verified_public",
+      "layout": "magazine_cover",
+      "headline": "후지산을 품은 다리,\n호쿠사이의 시선",
+      "image_path": "cover_full.jpg",
+      "image_license": "Public Domain (1830-1832, Katsushika Hokusai)",
+      "photo_credit": "Public Domain"
+    },
+    {
+      "index": 2,
+      "visual_mode": "verified_public",
+      "layout": "magazine_body",
+      "is_ending": true,
+      "headline": "후카가와 만넨바시 아래",
+      "hero_stat": "1830~1832년경",
+      "subtext": "둥근 다리 아치를 액자 삼아 먼 후지산과 강 위 일상을 담았습니다.\n서양 원근법과 베로 블루가 만나 에도의 풍경이 입체적으로 살아납니다.\n바삐 걷는 행인 아래 고요한 낚시꾼의 대비가 깊은 여운을 남깁니다.",
+      "image_path": "detail_fuji.jpg",
+      "image_path_2": "detail_life.jpg",
+      "image_license": "Public Domain (1830-1832, Katsushika Hokusai)",
+      "photo_credit": "Public Domain"
+    }
+  ]
+}

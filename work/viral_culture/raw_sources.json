@@ -1,0 +1,40 @@
+{
+  "topic": "소년, 우주의 비밀을 풀다",
+  "category": "culture",
+  "date": "20261216",
+  "story_concept": {
+    "story_type": "heartwarming",
+    "core_plot": "또래보다 일찍 학문의 깊은 영역에 도달한 소년이 학위 수여식을 통해 자신의 열정을 인정받고 새로운 꿈을 향해 나아가는 이야기.",
+    "mood": "희망차고 경이로운 분위기",
+    "subjects": [
+      "학문에 몰두하는 소년",
+      "격려하는 스승들"
+    ],
+    "setting": "엄숙하고도 지적인 분위기의 대학 강의실",
+    "emotional_arc": "기(지식에 대한 순수한 호기심)-승(남다른 속도로 학문을 탐구함)-전(모두의 축하 속에서 결실을 맺음)-결(앞으로 펼쳐질 더 넓은 세계에 대한 기대)",
+    "art_direction": "cinematic stylized illustration",
+    "key_beats": [
+      "소년이 복잡한 수식이 가득한 칠판 앞에서 고민하는 모습",
+      "학구적인 분위기 속에서 조용히 독서에 집중하는 일상",
+      "정장을 차려입고 진지한 표정으로 학위를 건네받는 순간",
+      "강의실 창가 너머로 넓게 펼쳐진 하늘을 바라보며 미소 짓는 모습"
+    ]
+  },
+  "source_excerpt": "어린 나이에 최고 수준의 학술적 성취를 이룬 한 청소년의 성장 기록.",
+  "facts": [
+    "청소년기의 학술적 성취",
+    "전문 분야에 대한 깊은 탐구",
+    "최연소 학위 취득 사례"
+  ],
+  "sources": [
+    {
+      "outlet": "해외 온라인 커뮤니티 사연 (재구성 참고용)",
+      "title": "사연 컨셉 메모",
+      "url": "",
+      "published_at": "2026-12-16"
+    }
+  ],
+  "ingest_mode": "viral_remake",
+  "input_kind": "capture_img",
+  "original_media_discarded": true
+}

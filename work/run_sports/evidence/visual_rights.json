@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-12-16T10:50:21",
+  "photo_mode": "press_photo",
+  "query": "축구의 메시 MLS 최초",
+  "total_articles": 9,
+  "total_valid_photos": 9,
+  "filter_rules": {
+    "min_width_px": 500,
+    "min_height_px": 280,
+    "blocked_patterns": [
+      "naver default icon",
+      "daum logo",
+      "watermark",
+      "banner",
+      "logo",
+      "icon"
+    ]
+  },
+  "photos": [
+    {
+      "photo_index": 1,
+      "outlet": "동아일보",
+      "article_title": "‘축구의 신’ 메시, MLS 최초 3년 연속 MVP",
+      "article_url": "https://www.donga.com/news/NewsStand/article/all/20261216/135209427/1?utm_source=newsstand&utm_medium=referral&utm_campaign=photo2",
+      "image_url": "https://dimg.donga.com/wps/NEWS/IMAGE/2026/12/16/135209479.1.jpg",
+      "original_filename": "135209479.1.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_01.jpg",
+      "width": 1600,
+      "height": 1066,
+      "sha256": "42adabcf49bbe8158e6396c3bf86e5d439178a64f701584aaead7a216203dcdd",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 2,
+      "outlet": "네이버스포츠",
+      "article_title": "'43개 공격포인트'보다 팀 우승이 먼저라는 메시…39세에 MLS 최초 MVP 3연패까지 해냈다",
+      "article_url": "https://m.sports.naver.com/wfootball/article/445/0000498747",
+      "image_url": "https://imgnews.pstatic.net/image/445/2026/12/16/0000498747_001_20261216104216455.jpg?type=w647",
+      "original_filename": "0000498747_001_20261216104216455.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_02.jpg",
+      "width": 647,
+      "height": 431,
+      "sha256": "82cfb839ffbc9f9a118e8706e474482f25be1cf66f50bf0b8a1d40a049483bec",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 3,
+      "outlet": "네이버스포츠",
+      "article_title": "'43개 공격포인트'보다 팀 우승이 먼저라는 메시…39세에 MLS 최초 MVP 3연패까지 해냈다",
+      "article_url": "https://m.sports.naver.com/wfootball/article/445/0000498747",
+      "image_url": "https://imgnews.pstatic.net/image/445/2026/12/16/0000498747_002_20261216104216515.jpg?type=w647",
+      "original_filename": "0000498747_002_20261216104216515.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_03.jpg",
+      "width": 647,
+      "height": 362,
+      "sha256": "4a30fbbe66b3b9ac39d1a4326a3c0983c8840c37cedd58b3d356694d0c03f13a",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 4,
+      "outlet": "네이버스포츠",
+      "article_title": "'43개 공격포인트'보다 팀 우승이 먼저라는 메시…39세에 MLS 최초 MVP 3연패까지 해냈다",
+      "article_url": "https://m.sports.naver.com/wfootball/article/445/0000498747",
+      "image_url": "https://imgnews.pstatic.net/image/445/2026/12/16/0000498747_001_20261216104216455.jpg",
+      "original_filename": "0000498747_001_20261216104216455.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_04.jpg",
+      "width": 1200,
+      "height": 800,
+      "sha256": "269d4f8b556ac6c41c5f80a746444368848502531a13c82202c6bdc9846dc370",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 5,
+      "outlet": "네이버스포츠",
+      "article_title": "‘축구의 신’ 메시, 3년 연속 MVP ‘대기록’ 또 썼다…3회 수상도 첫 사례",
+      "article_url": "https://m.sports.naver.com/wfootball/article/016/0002737653",
+      "image_url": "https://imgnews.pstatic.net/image/016/2026/12/16/0002737653_001_20261216103007335.jpg?type=w647",
+      "original_filename": "0002737653_001_20261216103007335.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_05.jpg",
+      "width": 647,
+      "height": 432,
+      "sha256": "4d21f7e55527b8ce6a564a390bf3c342277a6d4506f836fcd7bc638579b79ac5",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 6,
+      "outlet": "네이버스포츠",
+      "article_title": "‘축구의 신’ 메시, 3년 연속 MVP ‘대기록’ 또 썼다…3회 수상도 첫 사례",
+      "article_url": "https://m.sports.naver.com/wfootball/article/016/0002737653",
+      "image_url": "https://imgnews.pstatic.net/image/016/2026/12/16/0002737653_002_20261216103007401.jpg?type=w647",
+      "original_filename": "0002737653_002_20261216103007401.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_06.jpg",
+      "width": 647,
+      "height": 431,
+      "sha256": "4e8c56adb452659596616d7f26664be73dac2e067ca42e9ad752218c192cdf1f",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 7,
+      "outlet": "네이버스포츠",
+      "article_title": "‘축구의 신’ 메시, 3년 연속 MVP ‘대기록’ 또 썼다…3회 수상도 첫 사례",
+      "article_url": "https://m.sports.naver.com/wfootball/article/016/0002737653",
+      "image_url": "https://imgnews.pstatic.net/image/016/2026/12/16/0002737653_001_20261216103007335.jpg",
+      "original_filename": "0002737653_001_20261216103007335.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_07.jpg",
+      "width": 1280,
+      "height": 854,
+      "sha256": "b55d8b6b853b7c80e3544321d1401bce19c99734547f3d294e68215cc0da4ec1",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 8,
+      "outlet": "네이버스포츠",
+      "article_title": "메시, MLS 사상 첫 3연속 MVP '새 역사'",
+      "article_url": "https://m.sports.naver.com/wfootball/article/015/0005366289",
+      "image_url": "https://imgnews.pstatic.net/image/015/2026/12/16/0005366289_001_20261216101314838.jpg?type=w647",
+      "original_filename": "0005366289_001_20261216101314838.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_08.jpg",
+      "width": 647,
+      "height": 431,
+      "sha256": "4669d4337da65739a83a2fad6383af17bfab357d589033a2d0a2aa22822f006f",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 9,
+      "outlet": "네이버스포츠",
+      "article_title": "메시, MLS 사상 첫 3연속 MVP '새 역사'",
+      "article_url": "https://m.sports.naver.com/wfootball/article/015/0005366289",
+      "image_url": "https://imgnews.pstatic.net/image/015/2026/12/16/0005366289_001_20261216101314838.jpg",
+      "original_filename": "0005366289_001_20261216101314838.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_sports\\temp_press_photos\\press_09.jpg",
+      "width": 1200,
+      "height": 800,
+      "sha256": "6c46008ed43ae05a24450ce9fb241b0e4c986849fb3dbf746b92f350cb606d74",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    }
+  ]
+}

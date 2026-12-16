@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-12-16T02:07:14",
+  "photo_mode": "press_photo",
+  "query": "반가운 손님 해안 찾은",
+  "total_articles": 5,
+  "total_valid_photos": 5,
+  "filter_rules": {
+    "min_width_px": 500,
+    "min_height_px": 280,
+    "blocked_patterns": [
+      "naver default icon",
+      "daum logo",
+      "watermark",
+      "banner",
+      "logo",
+      "icon"
+    ]
+  },
+  "photos": [
+    {
+      "photo_index": 1,
+      "outlet": "미래를 보는 창",
+      "article_title": "'슈퍼 엘니뇨' 덕? 반가운 손님… 美 해안 찾은 희귀 '흑범고래' 떼",
+      "article_url": "https://www.etnews.com/20261210000441?mc=ns_005_00002",
+      "image_url": "https://img.etnews.com/news/article/2026/12/10/news-p.v1.20261210.64445f080cde4fee921468711ffd368e_P1.jpg",
+      "original_filename": "news-p.v1.20261210.64445f080cde4fee921468711ffd368e_P1.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_etnews\\temp_press_photos\\press_01.jpg",
+      "width": 700,
+      "height": 467,
+      "sha256": "569f70a4809562d2ccac8bc106c234ef863ce8a5b496375030e73033d8827c21",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 2,
+      "outlet": "KBS",
+      "article_title": "“돌고래 보러 제주에 왔습니다. 어디로 가야 할까요?” [주말엔]",
+      "article_url": "https://n.news.naver.com/mnews/article/056/0012311983?sid=102",
+      "image_url": "https://imgnews.pstatic.net/image/056/2026/12/12/0012311983_001_20261212070110238.jpg?type=w800",
+      "original_filename": "0012311983_001_20261212070110238.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_etnews\\temp_press_photos\\press_02.jpg",
+      "width": 800,
+      "height": 450,
+      "sha256": "64efd86e472021fc3cb747456d7df025515469dd55928c5a3a3c60ca0ff3628b",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 3,
+      "outlet": "데일리안",
+      "article_title": "노인과 바다의 도시에 낯선 얼굴들이 도착했다 — 444만 명이 바꾼 부산 바다의 쓰임 [김희선의 글로벌 K컬처 이야기㉟]",
+      "article_url": "https://n.news.naver.com/mnews/article/119/0003165431?sid=103",
+      "image_url": "https://imgnews.pstatic.net/image/119/2026/12/11/0003165431_001_20261211140114388.jpg?type=w800",
+      "original_filename": "0003165431_001_20261211140114388.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_etnews\\temp_press_photos\\press_03.jpg",
+      "width": 647,
+      "height": 647,
+      "sha256": "134a926b5dfece43dceefb9aef684ac55e302e3056956960180abe267e63a8dd",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 4,
+      "outlet": "오마이뉴스",
+      "article_title": "아들과 재회한 리스본의 첫날 밤, 등 뒤에서 벌어진 일",
+      "article_url": "https://n.news.naver.com/mnews/article/047/0002538932?sid=103",
+      "image_url": "https://imgnews.pstatic.net/image/047/2026/12/09/0002538932_001_20261209160113240.jpg?type=w800",
+      "original_filename": "0002538932_001_20261209160113240.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_etnews\\temp_press_photos\\press_04.jpg",
+      "width": 800,
+      "height": 1422,
+      "sha256": "97ce1e62e3c7c6b834a137fd091de1fd3c3ce3346dbe4af84838fad269de00b3",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 5,
+      "outlet": "SBS",
+      "article_title": "태평양 건너 아메리카에서 온 귀한 손님...아메리카홍머리오리 · 아메리카쇠오리 찾아와",
+      "article_url": "https://n.news.naver.com/mnews/article/055/0001316215?sid=102",
+      "image_url": "https://imgnews.pstatic.net/image/055/2025/12/15/0001316215_001_20251215081113579.jpg?type=w800",
+      "original_filename": "0001316215_001_20251215081113579.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_etnews\\temp_press_photos\\press_05.jpg",
+      "width": 800,
+      "height": 450,
+      "sha256": "bb51523af882f8d06046e869b35d3c3938107b45494faf054090df28206be646",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    }
+  ]
+}

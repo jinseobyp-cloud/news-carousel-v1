@@ -1,0 +1,60 @@
+{
+  "generated_at": "2026-12-16T10:30:48",
+  "photo_mode": "press_photo",
+  "query": "블랙핑크 지수 왕실 초상화에서",
+  "total_articles": 1,
+  "total_valid_photos": 3,
+  "filter_rules": {
+    "min_width_px": 500,
+    "min_height_px": 280,
+    "blocked_patterns": [
+      "naver default icon",
+      "daum logo",
+      "watermark",
+      "banner",
+      "logo",
+      "icon"
+    ]
+  },
+  "photos": [
+    {
+      "photo_index": 1,
+      "outlet": "스포츠서울",
+      "article_title": "블랙핑크 지수, 왕실 초상화에서 걸어 나온 줄…뒤늦게 공개한 드레스 자태",
+      "article_url": "https://www.sportsseoul.com/news/read/1656410",
+      "image_url": "https://file.sportsseoul.com/news/cms/2026/12/14/news-p.v1.20261214.bbc5763b86e14f318bc3e63d718f1e54_P1.jpg",
+      "original_filename": "news-p.v1.20261214.bbc5763b86e14f318bc3e63d718f1e54_P1.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_entertainment\\temp_press_photos\\press_01.jpg",
+      "width": 547,
+      "height": 784,
+      "sha256": "e9e5ebca48d61d53f4a01cf415163cb2f28b4b721a5f462e6be224046e3b4567",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 2,
+      "outlet": "스포츠서울",
+      "article_title": "블랙핑크 지수, 왕실 초상화에서 걸어 나온 줄…뒤늦게 공개한 드레스 자태",
+      "article_url": "https://www.sportsseoul.com/news/read/1656410",
+      "image_url": "https://file.sportsseoul.com/news/cms/2026/12/14/news-p.v1.20261214.1f5c72023e504b1bb8d99f932166b25e_P1.jpg",
+      "original_filename": "news-p.v1.20261214.1f5c72023e504b1bb8d99f932166b25e_P1.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_entertainment\\temp_press_photos\\press_02.jpg",
+      "width": 509,
+      "height": 485,
+      "sha256": "9cd0efea1f22bff2f42676e81f87d3a320a573df8f85661a7c47de5a5d63a0e6",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 3,
+      "outlet": "스포츠서울",
+      "article_title": "블랙핑크 지수, 왕실 초상화에서 걸어 나온 줄…뒤늦게 공개한 드레스 자태",
+      "article_url": "https://www.sportsseoul.com/news/read/1656410",
+      "image_url": "https://file.sportsseoul.com/news/cms/2026/12/14/news-p.v1.20261214.e87608ce1fc94c2d8b393ccd4815c078_P1.jpg",
+      "original_filename": "news-p.v1.20261214.e87608ce1fc94c2d8b393ccd4815c078_P1.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_entertainment\\temp_press_photos\\press_03.jpg",
+      "width": 558,
+      "height": 778,
+      "sha256": "b94507081d33cee71c866d91ddee824c9ccb263b099adce0aa61d9f0619dd4ba",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    }
+  ]
+}

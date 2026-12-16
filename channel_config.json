@@ -1,0 +1,13 @@
+{
+  "default_theme": "magazine_fullbleed",
+  "default_photo_mode": "press_photo",
+  "wordmark_left": "daytripper",
+  "wordmark_right": "mag",
+  "channel_name_ko": "데이트리퍼 매거진",
+  "initials": "DT",
+  "logo_style": "custom_image",
+  "logo_path": "assets/logos/channel_logo.png",
+  "channel_handle": "@daytripper_mag",
+  "default_keyword": "daytripper_mag",
+  "default_category_label": "news"
+}

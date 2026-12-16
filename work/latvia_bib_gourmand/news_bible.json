@@ -1,0 +1,121 @@
+{
+  "date": "20261216",
+  "category": "culture",
+  "slug": "latvia-michelin-bib-gourmand",
+  "title": "미쉐린이 고른 발트 미식, 라트비아 빕 구르망 7곳",
+  "caption": "발트해의 숨은 미식 도시 라트비아 리가와 체시스.\n\n합리적인 가격에 뛰어난 요리를 선보이는 미쉐린 빕 구르망 레스토랑 7곳을 한눈에 모았습니다.\n\n팬케이크와 모던 비스트로, 전통 요리 재해석, 얇고 바삭한 날개 교자까지 취향에 맞는 한 접시를 저장해 두고 여행길에 꺼내 보세요.\n\n출처: MICHELIN Guide (Latvia)",
+  "pinned_comment": "7곳 중 가장 먼저 가보고 싶은 라트비아 식당은 어디인가요? 댓글로 남겨 주세요!",
+  "hashtags": [
+    "라트비아여행",
+    "리가맛집",
+    "미쉐린가이드",
+    "빕구르망",
+    "유럽미식여행",
+    "발트3국",
+    "daytripper_mag"
+  ],
+  "render": {
+    "style_preset": "magazine_fullbleed",
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "daytripper_mag",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper_mag",
+    "footer_right": "culture"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "layout": "magazine_cover",
+      "visual_mode": "verified_public",
+      "image_path": "img_01.jpg",
+      "image_license": "User-provided image (credit: MICHELIN Guide)",
+      "photo_credit": "MICHELIN Guide",
+      "headline": "미쉐린이 고른 발트 미식,\n라트비아 빕 구르망 7곳"
+    },
+    {
+      "index": 2,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_02.jpg",
+      "image_license": "User-provided image (credit: MICHELIN Guide)",
+      "photo_credit": "MICHELIN Guide",
+      "headline": "SMØR Bistro",
+      "kicker": "Riga, Latvia",
+      "subtext": "잘 익은 토마토에 얇게 썬 샬롯과 허브, 올리브 오일을 가볍게 더한 모던 비스트로 접시입니다. 재료 본연의 산미와 향긋함이 깔끔하게 살아납니다."
+    },
+    {
+      "index": 3,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_03.jpg",
+      "image_license": "User-provided image (credit: MICHELIN Guide)",
+      "photo_credit": "MICHELIN Guide",
+      "headline": "Milda",
+      "kicker": "Riga, Latvia",
+      "subtext": "부드러운 크림 매시 위에 속을 채운 크레페를 올리고, 바삭하게 튀긴 양파 토핑과 풍미 진한 소스를 곁들여 다채로운 식감을 완성했습니다."
+    },
+    {
+      "index": 4,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_04.jpg",
+      "image_license": "User-provided image (credit: MICHELIN Guide)",
+      "photo_credit": "MICHELIN Guide",
+      "headline": "Baltā Kaza",
+      "kicker": "Riga, Latvia",
+      "subtext": "구수한 다크 호밀빵 위에 볶은 버섯과 바삭한 감자 튀김 채, 얇게 갈아 올린 치즈를 듬뿍 얹어 든든한 북유럽식 오픈 토스트를 선보입니다."
+    },
+    {
+      "index": 5,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_05.jpg",
+      "image_license": "User-provided image (credit: MICHELIN Guide)",
+      "photo_credit": "MICHELIN Guide",
+      "headline": "H.E. Vanadziņš",
+      "kicker": "Cēsis, Latvia",
+      "subtext": "고풍스러운 소도시 체시스에서 만나는 감각적인 한 접시입니다. 문어와 절임 무, 식용 꽃과 바삭한 붉은 튀일을 정교하게 올려 시선을 사로잡습니다."
+    },
+    {
+      "index": 6,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_06.jpg",
+      "image_license": "User-provided image (credit: MICHELIN Guide)",
+      "photo_credit": "MICHELIN Guide",
+      "headline": "Shōyu",
+      "kicker": "Riga, Latvia",
+      "subtext": "노릇하고 얇게 구워 낸 날개 교자 위에 은은한 허브 잎을 올려 깔끔하게 담아냈습니다. 바삭한 식감과 촉촉한 만두소의 대비가 매력적입니다."
+    },
+    {
+      "index": 7,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_07.jpg",
+      "image_license": "User-provided image (credit: MICHELIN Guide)",
+      "photo_credit": "MICHELIN Guide",
+      "headline": "Snatch",
+      "kicker": "Riga, Latvia",
+      "subtext": "짙은 갈색으로 구운 버섯과 고소한 헤이즐넛을 부드러운 소스 위에 간결하게 담아낸 접시입니다. 군더더기 없는 플레이팅이 재료의 깊이를 강조합니다."
+    },
+    {
+      "index": 8,
+      "layout": "magazine_ending",
+      "visual_mode": "verified_public",
+      "image_license": "User-provided image (credit: MICHELIN Guide)",
+      "is_ending": true,
+      "subtext": "표지의 Café Mimosa까지, 라트비아 빕 구르망 7곳을 모았습니다.\n다음 유럽 여행을 위해 저장해 두고 꺼내 보세요.",
+      "source_summary": "출처: MICHELIN Guide (Latvia)"
+    }
+  ],
+  "sources": [
+    {
+      "outlet": "MICHELIN Guide",
+      "title": "MICHELIN Guide Bib Gourmand — Latvia (Riga & Cēsis)",
+      "url": "https://guide.michelin.com/",
+      "published_at": "2026-12-16"
+    }
+  ]
+}

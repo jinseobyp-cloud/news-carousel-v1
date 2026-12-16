@@ -1,0 +1,9 @@
+﻿# API key and sensitive info
+.env
+
+# Temporary photo folders
+temp_press_photos/
+
+# Python cache
+__pycache__/
+*.pyc

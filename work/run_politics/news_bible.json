@@ -1,0 +1,156 @@
+{
+  "date": "20261216",
+  "category": "politics",
+  "photo_mode": "press_photo",
+  "slug": "israel-leadership-change",
+  "title": "철권 통치 19년 끝낸 이스라엘\n현지 민심과 외교 전망",
+  "caption": "통산 19년간 이스라엘을 이끌어온 네타냐후 전 총리가 물러나고, 중도 성향의 가디 아이젠코트 연정이 출범했습니다.\n\n전쟁 피로감과 세대교체를 외치는 현지 시민들의 목소리부터, 이란·하마스 등 대외 안보 원칙은 크게 바뀌지 않을 것이라는 전문가들의 냉정한 진단까지 핵심만 6장으로 정리했습니다.\n\n참고: 조선일보 현지 르포 외 1곳 보도",
+  "pinned_comment": "포스트 네타냐후 시대, 이스라엘의 정국과 중동 외교는 앞으로 어떤 방향으로 흘러갈까요? 여러분의 생각을 댓글로 남겨 주세요.",
+  "hashtags": [
+    "이스라엘",
+    "네타냐후",
+    "아이젠코트",
+    "중동정세",
+    "국제뉴스",
+    "데이트리퍼매거진"
+  ],
+  "render": {
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "daytripper mag",
+    "style_preset": "magazine_fullbleed",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper_mag",
+    "footer_right": "politics",
+    "wordmark_left": "daytripper",
+    "wordmark_right": "mag",
+    "initials": "DT",
+    "photo_mode": "press_photo",
+    "footer_source_label": "사진 조선일보"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "visual_mode": "press_photo",
+      "layout": "magazine_cover",
+      "theme": "navy",
+      "kicker": "국제·정치",
+      "headline": "철권 통치 19년의 마침표\n이스라엘, {새 시대}의 문턱",
+      "subtext": "네타냐후 퇴진과 아이젠코트 연정 출범 이후 현지 반응과 전망",
+      "image_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_01.jpg",
+      "photo_outlet": "조선일보",
+      "photo_credit": "사진 조선일보",
+      "image_license": "Press photo (조선일보 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 2,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "정권 교체",
+      "headline": "19년 집권에 찍힌 마침표",
+      "hero_stat": "2026.12.10",
+      "subtext": "10일 가디 아이젠코트(66) 대표가 연정을 꾸려\n새 이스라엘 총리에 올랐습니다.\n19년 집권한 네타냐후는 장외 투쟁에 나섰습니다.",
+      "image_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_02.jpg",
+      "photo_outlet": "조선일보",
+      "photo_credit": "사진 조선일보",
+      "image_license": "Press photo (조선일보 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 3,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "navy",
+      "kicker": "연정의 과제",
+      "headline": "넓은 반네타냐후 연정, 불안한 동거",
+      "hero_stat": "좌파~강경 우파",
+      "subtext": "좌파부터 강경 유대주의까지 폭넓은 진영이\n반네타냐후를 기치로 한데 뭉쳤습니다.\n내부 이견이 커 불안한 동거라는 시각이 나옵니다.",
+      "image_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_03.jpg",
+      "photo_outlet": "조선일보",
+      "photo_credit": "사진 조선일보",
+      "image_license": "Press photo (조선일보 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 4,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "현지 목소리",
+      "headline": "양극단 피로감, 변화를 택한 시민들",
+      "hero_stat": "텔아비브·북부",
+      "subtext": "텔아비브 대학생과 북부 접경 주민들은\n반복되는 전쟁과 양극단에 피로를 호소했습니다.\n젊은 층도 실용적 변화를 기대하는 흐름입니다.",
+      "image_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_04.jpg",
+      "photo_outlet": "조선일보",
+      "photo_credit": "사진 조선일보",
+      "image_license": "Press photo (조선일보 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 5,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "외교·안보",
+      "headline": "대외 노선은 큰 변화 없을 듯",
+      "hero_stat": "이란·하마스",
+      "subtext": "전문가들은 군 출신 새 정부도 위협 대응\n원칙을 그대로 유지할 것으로 내다봤습니다.\n출범 사흘 뒤인 13일에도 가자 공습이 이어졌습니다.",
+      "image_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_01.jpg",
+      "photo_outlet": "조선일보",
+      "photo_credit": "사진 조선일보",
+      "image_license": "Press photo (조선일보 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 6,
+      "visual_mode": "press_photo",
+      "layout": "magazine_ending",
+      "theme": "navy",
+      "kicker": "뉴스 브리핑",
+      "headline": "마무리",
+      "subtext": "이스라엘의 정권 교체와 현지 목소리를 한눈에 정리했습니다.\n저장해 두고 언제든 다시 확인해 보세요.",
+      "source_summary": "참고: 조선일보 현지 르포 외 1곳 보도",
+      "photo_outlet": "조선일보",
+      "photo_credit": "사진 조선일보",
+      "image_license": "Press photo (조선일보 보도사진, 표지 블러 배경)",
+      "is_ending": true
+    }
+  ],
+  "sources": [
+    {
+      "outlet": "조선일보",
+      "title": "철권 통치 네타냐후는 왜 권좌에서 내려왔나...현지에서 들어보니",
+      "url": "https://v.daum.net/v/20261216131932247",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "조선일보",
+      "title": "안보 실패 파헤치고 EU에 러브콜… 아이젠코트 ‘네타냐후 지우기’",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPLUdrMVNwQkp4OHhMYXpYcnNHN0t5YkxOXzNUYnJFQ3dCUkswUDFmR3d2Y09VTDJuWnFqd2d1OGtpelRNdDI2UWVqRFJERWFXQW1pRzBUNllaTmE0MXhPbkpWY09uVFZPWVcyZVppTmF3QmZrc0c5d2xFeW5PMnZ1bUZPckpyR1hkSjNLaGtsQU16cEZhRldDRVhXQUNXdw?oc=5",
+      "published_at": "2026-12-14"
+    }
+  ],
+  "source_excerpt": "중도 성향 야샤르당 대표 가디 아이젠코트가 연립 정부를 구성해 통산 19년간 통치해 온 베냐민 네타냐후 전 총리를 누르고 이스라엘 신임 총리로 등극했다. 전문가들은 군 출신인 아이젠코트 정부 출범에도 불구하고 이란 및 하마스에 대한 대외 정책과 안보 원칙에는 큰 변화가 없을 것으로 전망했다.",
+  "fact_sheet": {
+    "verified_facts": [
+      "2026년 12월 10일 중도 성향 야샤르당 대표 가디 아이젠코트(66세)가 연립 정부를 구성해 이스라엘 신임 총리로 등극함",
+      "통산 19년간 통치해 온 베냐민 네타냐후(77세) 전 총리가 퇴진하고 장외 투쟁에 나섬",
+      "반네타냐후 연정은 좌파부터 강경 유대주의까지 이념적 스펙트럼이 넓음",
+      "텔아비브 대학생, 북부 접경 주민, 드루즈 소수 공동체 등 현지 시민들이 양극단 정치에 대한 피로감과 변화 요구를 표명함",
+      "알마 조이 레보르닉 박사, 외무부 하가이 샤그리르 국장, INSS 라즈 짐트 박사 등 전문가들은 이란·하마스 관련 대외 정책과 안보 원칙에는 큰 변화가 없을 것으로 전망함",
+      "2026년 12월 13일 가자지구 중부 데이르 알발라에서 이스라엘 공습으로 7세 소녀가 ㅅ망함"
+    ],
+    "key_numbers": [
+      "2026년 12월 10일 (새 총리 취임)",
+      "66세 (아이젠코트 나이)",
+      "77세 (네타냐후 나이)",
+      "19년 (네타냐후 통산 집권 기간)",
+      "2026년 12월 13일 (가자 공습 발생일)",
+      "7세 (ㅅ망한 소녀 나이)"
+    ],
+    "official_quotes": []
+  }
+}

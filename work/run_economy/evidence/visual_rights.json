@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-12-16T01:45:37",
+  "photo_mode": "press_photo",
+  "query": "한국은행 기준금리",
+  "total_articles": 10,
+  "total_valid_photos": 9,
+  "filter_rules": {
+    "min_width_px": 500,
+    "min_height_px": 280,
+    "blocked_patterns": [
+      "naver default icon",
+      "daum logo",
+      "watermark",
+      "banner",
+      "logo",
+      "icon"
+    ]
+  },
+  "photos": [
+    {
+      "photo_index": 1,
+      "outlet": "동아일보",
+      "article_title": "코픽스 석달 연속 상승, 주담대 금리 또 오른다",
+      "article_url": "https://n.news.naver.com/mnews/article/020/0003770062?sid=101",
+      "image_url": "https://imgnews.pstatic.net/image/020/2026/12/16/0003770062_001_20261216003146138.jpg?type=w800",
+      "original_filename": "0003770062_001_20261216003146138.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_01.jpg",
+      "width": 800,
+      "height": 533,
+      "sha256": "7d2de084c14734bfdc30a29658e8e8cab04d8bce6017de4a67727d489aa74d51",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 2,
+      "outlet": "동아일보",
+      "article_title": "한은 “내년 6월까지 물가 상승, 먹거리 인상 속도 더 빨라질것”",
+      "article_url": "https://n.news.naver.com/mnews/article/020/0003770058?sid=101",
+      "image_url": "https://imgnews.pstatic.net/image/020/2026/12/16/0003770058_001_20261216003135288.jpg?type=w800",
+      "original_filename": "0003770058_001_20261216003135288.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_02.jpg",
+      "width": 800,
+      "height": 693,
+      "sha256": "753a4046401d51490d4a00a12666501659682a9a92c73960bc68cf4ce5a8912d",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 3,
+      "outlet": "한국경제TV",
+      "article_title": "성장률 4% 본다는데…채권시장은 경기 둔화 경고",
+      "article_url": "https://n.news.naver.com/mnews/article/215/0001276348?sid=101",
+      "image_url": "https://imgnews.pstatic.net/image/215/2026/12/16/A202612160001_1_20261216001614270.jpg?type=w800",
+      "original_filename": "A202612160001_1_20261216001614270.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_03.jpg",
+      "width": 800,
+      "height": 533,
+      "sha256": "5eec54c4abcd6f1cf70e9608a6c179c48f768a192bfc7b0df1f82a3e5c0e7e34",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 4,
+      "outlet": "서울경제",
+      "article_title": "[사설] 한은 총재 고물가 경계에도 연일 ‘국민 배당’ 띄우는 與",
+      "article_url": "https://n.news.naver.com/mnews/article/011/0004693200?sid=110",
+      "image_url": "https://imgnews.pstatic.net/image/011/2026/12/16/0004693200_001_20261216000224456.jpg?type=w800",
+      "original_filename": "0004693200_001_20261216000224456.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_04.jpg",
+      "width": 800,
+      "height": 533,
+      "sha256": "4805e171a5cc4fcb4ea289b489e891dad0e3553fcebf7439ddb3bb6a7997adc1",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 5,
+      "outlet": "서울경제",
+      "article_title": "한은 총재 고물가 경계에도 연일 ‘국민 배당’ 띄우는 與",
+      "article_url": "https://www.sedaily.com/article/20127125?ref=naver",
+      "image_url": "https://wimg.sedaily.com/news/cms/2026/12/15/rcv.YNA.20261215.PYH2026121513380001300_P1.jpg",
+      "original_filename": "rcv.YNA.20261215.PYH2026121513380001300_P1.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_05.jpg",
+      "width": 1200,
+      "height": 800,
+      "sha256": "0848eb0c59aa03f012a06b61b088b9dbde7d3cea65423e498f13cb6469757dc1",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 6,
+      "outlet": "국민일보",
+      "article_title": "고성장·고물가·고금리…‘3고(高)의 역설’ 직면한 한국",
+      "article_url": "https://n.news.naver.com/mnews/article/005/0001891476?sid=101",
+      "image_url": "https://imgnews.pstatic.net/image/005/2026/12/15/0001891476_001_20261216014210531.jpg?type=w800",
+      "original_filename": "0001891476_001_20261216014210531.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_06.jpg",
+      "width": 600,
+      "height": 979,
+      "sha256": "92f1c09c2abffe717db3581ad35c4d304f0269b113225a01c5286eb9d4184d93",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 7,
+      "outlet": "국민일보",
+      "article_title": "고성장·고물가·고금리⋯‘3고(高)의 역설’ 직면한 한국 - 국민일보",
+      "article_url": "https://www.kmib.co.kr/article/20261215501929",
+      "image_url": "https://3f3bm4nnaefgwrtq8izg16625.edge.naverncp.com/data2/content/image/2026/12/15/.cache/512/20261215502126.jpg",
+      "original_filename": "20261215502126.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_07.jpg",
+      "width": 600,
+      "height": 979,
+      "sha256": "cc8d516b7e3b5f152d04d8d4f21030412864307ef4ee5494d930d9c4eda70779",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 8,
+      "outlet": "한국경제TV",
+      "article_title": "\"주식으로 대박은커녕\"…개미들 결국 눈 돌린 곳",
+      "article_url": "https://n.news.naver.com/mnews/article/215/0001276347?sid=101",
+      "image_url": "https://imgnews.pstatic.net/image/215/2026/12/15/A202612150202_1_20261215230018532.jpg?type=w800",
+      "original_filename": "A202612150202_1_20261215230018532.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_08.jpg",
+      "width": 600,
+      "height": 367,
+      "sha256": "de43934eda05a27908bbc15dd647a8d43438701d94914bb90caae7263f24d4ac",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    },
+    {
+      "photo_index": 9,
+      "outlet": "이데일리",
+      "article_title": "\"금리 올리긴 했지만\" 금통위, 고심의 흔적…추가 인상의 조건은",
+      "article_url": "https://n.news.naver.com/mnews/article/018/0006425949?sid=101",
+      "image_url": "https://imgnews.pstatic.net/image/018/2026/12/15/0006425949_001_20261215212613418.jpg?type=w800",
+      "original_filename": "0006425949_001_20261215212613418.jpg",
+      "local_path": "C:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_economy\\temp_press_photos\\press_09.jpg",
+      "width": 800,
+      "height": 452,
+      "sha256": "0e878fa84d24576e3f8f1cfe0aee0e1620ed5ae1bfe47b714d36eb424cf99e5b",
+      "rights_note": "Press photo for editorial news commentary (outlet attribution required, no commercial ad use)."
+    }
+  ]
+}

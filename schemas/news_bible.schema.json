@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NewsCarouselBible",
+  "description": "news-carousel-v1 인스타그램 뉴스 카드뉴스 표준 설계 파일 규격",
+  "type": "object",
+  "required": ["date", "category", "slug", "title", "sources", "render", "slides"],
+  "properties": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{8}$",
+      "description": "제작 날짜 YYYYMMDD"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["politics", "economy", "culture", "entertainment", "variety", "sports", "society"]
+    },
+    "photo_mode": {
+      "type": "string",
+      "enum": ["ai_editorial", "press_photo"]
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "title": { "type": "string", "minLength": 2 },
+    "source_excerpt": { "type": "string" },
+    "caption": { "type": "string" },
+    "pinned_comment": { "type": "string" },
+    "hashtags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["outlet", "title"],
+        "properties": {
+          "outlet": { "type": "string" },
+          "title": { "type": "string" },
+          "url": { "type": "string" },
+          "published_at": { "type": "string" },
+          "image_url": { "type": "string" },
+          "local_photo_path": { "type": "string" },
+          "original_filename": { "type": "string" }
+        }
+      }
+    },
+    "render": {
+      "type": "object",
+      "required": ["show_page_badge"],
+      "properties": {
+        "show_page_badge": { "type": "boolean", "const": false },
+        "bottom_scrim": { "type": "boolean", "default": true },
+        "output_root": { "type": "string" },
+        "brand_label": { "type": "string" },
+        "channel_handle": { "type": "string" },
+        "style_preset": { "type": "string" },
+        "photo_mode": { "type": "string" },
+        "footer_source_label": { "type": "string" },
+        "footer_left": { "type": "string" },
+        "footer_right": { "type": "string" },
+        "wordmark_left": { "type": "string" },
+        "wordmark_right": { "type": "string" },
+        "initials": { "type": "string" }
+      }
+    },
+    "slides": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "required": ["index", "visual_mode", "headline"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 1 },
+          "visual_mode": {
+            "type": "string",
+            "enum": ["ai_editorial", "typo_data_card", "verified_public", "press_photo"]
+          },
+          "theme": {
+            "type": "string",
+            "enum": ["dark", "navy", "warm_paper", "crimson_accent"]
+          },
+          "layout": { "type": "string" },
+          "badge": { "type": "string" },
+          "number": { "type": "string" },
+          "kicker": { "type": "string" },
+          "headline": { "type": "string", "minLength": 1 },
+          "subtext": { "type": "string" },
+          "hero_stat": { "type": "string" },
+          "hero_label": { "type": "string" },
+          "quote_text": { "type": "string" },
+          "quote_author": { "type": "string" },
+          "image_path": { "type": "string" },
+          "image_path_2": { "type": "string" },
+          "image_paths": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "image_license": { "type": "string" },
+          "date_label": { "type": "string" },
+          "footer_left": { "type": "string" },
+          "footer_right": { "type": "string" },
+          "source_summary": { "type": "string" },
+          "photo_outlet": { "type": "string" },
+          "photo_credit": { "type": "string" },
+          "photo_url": { "type": "string" },
+          "photo_source_url": { "type": "string" },
+          "original_filename": { "type": "string" },
+          "reactions": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "reaction_meta": { "type": "string" },
+          "ai_prompt": { "type": "string" },
+          "is_ending": { "type": "boolean", "default": false }
+        }
+      }
+    }
+  }
+}

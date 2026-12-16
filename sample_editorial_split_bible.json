@@ -1,0 +1,101 @@
+{
+  "date": "20261216",
+  "category": "economy",
+  "slug": "sample-editorial-split",
+  "title": "AI 투자 확대와 전력망 병목, 한국 산업에 미치는 영향",
+  "source_excerpt": "가상 샘플입니다. 데이터센터 증설에 따라 전력 수요가 빠르게 늘어나면서 송배전망 확충과 에너지 비용 관리가 핵심 과제로 떠오르고 있습니다.",
+  "caption": "AI 데이터센터가 늘어날수록 가장 먼저 부딪히는 벽은 '전력망'입니다.\n\n1장 표지부터 01~06 핵심 흐름, 쟁점 정리, 주요 여론 시각까지 9장으로 깔끔하게 정리했습니다.\n\n※ 본 카드는 editorial_split 디자인 테스트용 가상 샘플입니다.",
+  "pinned_comment": "AI 시대에 전력 인프라 확충 비용은 누가, 어떻게 부담해야 한다고 보시나요? 편하게 의견을 남겨 주세요.",
+  "hashtags": ["경제뉴스", "AI데이터센터", "전력망", "카드뉴스", "산업트렌드"],
+  "sources": [
+    {
+      "outlet": "가상 매거진 테스트 샘플",
+      "title": "데이터센터 증설과 전력 인프라 과제",
+      "url": "https://example.com/editorial-split-sample",
+      "published_at": "2026-12-16"
+    }
+  ],
+  "render": {
+    "style_preset": "editorial_split",
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "daytripper mag",
+    "channel_handle": "@daytripper_mag",
+    "footer_source_label": "그래픽 AI 재구성"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "layout": "cover_box_highlight",
+      "visual_mode": "ai_editorial",
+      "badge": "경제",
+      "headline": "AI 시대의 숨은 병목,\n[[전력망]] 부족이 온다",
+      "subtext": "데이터센터 확충 경쟁 뒤에서 커지는 에너지 비용의 민낯"
+    },
+    {
+      "index": 2,
+      "layout": "split_numbered",
+      "number": "01",
+      "visual_mode": "ai_editorial",
+      "headline": "대형 AI 데이터센터 한 곳의 전력 소비는\n중소 도시 하나와 맞먹는 수준으로 커졌습니다.\n향후 5년간 수요 증가 속도는 더욱 가팔라질 전망입니다."
+    },
+    {
+      "index": 3,
+      "layout": "split_numbered",
+      "number": "02",
+      "visual_mode": "ai_editorial",
+      "headline": "문제는 발전량이 아니라 {송배전망}입니다.\n전기를 만들어도 수요지까지 보내는 고압선 확충에는\n평균 7~10년 이상의 긴 시간이 걸립니다."
+    },
+    {
+      "index": 4,
+      "layout": "split_numbered",
+      "number": "03",
+      "visual_mode": "ai_editorial",
+      "headline": "수도권 집중 현상이 심화되면서 신규 인허가가\n지연되는 사례도 늘고 있습니다.\n기업들은 지방 분산 배치와 자가발전을 검토 중입니다."
+    },
+    {
+      "index": 5,
+      "layout": "split_numbered",
+      "number": "04",
+      "visual_mode": "ai_editorial",
+      "headline": "전력 단가 상승은 곧장 {제조 원가} 압박으로 이어집니다.\n반도체·배터리 등 전력 다소비 업종일수록\n장기 에너지 전략의 중요성이 커졌습니다."
+    },
+    {
+      "index": 6,
+      "layout": "split_numbered",
+      "number": "05",
+      "visual_mode": "ai_editorial",
+      "headline": "해외 주요국들은 전력망 투자 비용을 선제적으로\n확대하며 규제 완화에 속도를 내고 있습니다.\nAI 경쟁이 곧 {인프라 속도전}이 된 셈입니다."
+    },
+    {
+      "index": 7,
+      "layout": "split_numbered",
+      "number": "06",
+      "visual_mode": "ai_editorial",
+      "headline": "안정적 전력 공급과 주민 수용성, 탄소중립 목표를\n동시에 충족할 현실적 해법이 요구됩니다.\n이제는 단기 대책이 아닌 장기 설계가 필요한 시점입니다."
+    },
+    {
+      "index": 8,
+      "layout": "issue_vertical_bar",
+      "visual_mode": "typo_data_card",
+      "kicker": "쟁점",
+      "headline": "확충 비용, 기업이 낼까\n공공이 분담할까?",
+      "subtext": "데이터센터가 늘어나면 전력망 투자 비용 역시 수십조 원 단위로 커집니다. 대규모 전력을 쓰는 기업이 비용을 더 부담해야 한다는 원칙론과, 국가 전략 산업 육성을 위해 공공 인프라 투자를 서둘러야 한다는 현실론이 팽팽히 맞서고 있습니다.\n\n결국 전기요금 인상으로 일반 가계에 부담이 전가되지 않도록 균형 잡힌 기준이 필요합니다. 여러분은 어떤 해법이 가장 합리적이라고 생각하시나요?"
+    },
+    {
+      "index": 9,
+      "layout": "reaction_boxes",
+      "visual_mode": "typo_data_card",
+      "kicker": "여론 반응",
+      "headline": "주요 반응은",
+      "reactions": [
+        "수익을 내는 빅테크·데이터센터 기업이 전력망 비용의 상당 부분을 직접 부담해야 한다는 의견이 많습니다.",
+        "반도체·AI 경쟁에서 뒤처지지 않으려면 국가가 전력망 인허가와 투자를 선제적으로 지원해야 한다는 시각도 있습니다.",
+        "수도권 쏠림을 줄이고 지역 분산형 에너지 단지를 키워 지역 균형 발전과 연결하자는 제안이 나옵니다.",
+        "결국 가정용 전기요금 부담으로 이어지지 않도록 투명한 요금 산정 기준을 먼저 공개해 달라는 요구가 큽니다."
+      ],
+      "is_ending": true
+    }
+  ]
+}

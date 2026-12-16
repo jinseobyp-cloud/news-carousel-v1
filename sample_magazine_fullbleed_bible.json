@@ -1,0 +1,96 @@
+{
+  "date": "20261216",
+  "category": "economy",
+  "slug": "sample-magazine-fullbleed",
+  "title": "기준금리 동결 이후\n달라지는 내 돈의 흐름",
+  "caption": "오늘의 핵심 경제 뉴스를 매거진 스타일 5장으로 정리했습니다.",
+  "pinned_comment": "저장해 두고 필요할 때 다시 확인해 보세요.",
+  "sources": [
+    {
+      "outlet": "한국경제",
+      "title": "한국은행 기준금리 동결 배경과 향후 전망",
+      "url": "https://example.com/economy-1",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "매일경제",
+      "title": "예금·대출 금리 시장 반응 점검",
+      "url": "https://example.com/economy-2",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "연합뉴스",
+      "title": "환율과 물가 흐름에 따른 가계 전략",
+      "url": "https://example.com/economy-3",
+      "published_at": "2026-12-16"
+    }
+  ],
+  "render": {
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "style_preset": "magazine_fullbleed",
+    "brand_label": "daytripper mag",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper",
+    "footer_right": "Economy",
+    "wordmark_left": "daytripper",
+    "wordmark_right": "mag",
+    "initials": "DT"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "visual_mode": "press_photo",
+      "layout": "magazine_cover",
+      "headline": "기준금리 동결 이후\n달라지는 내 돈의 흐름",
+      "image_path": "work/run_economy/temp_press_photos/press_01.jpg",
+      "photo_outlet": "한국경제",
+      "photo_credit": "한국경제"
+    },
+    {
+      "index": 2,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "숨 고르기에 들어간 금리",
+      "hero_stat": "기준금리 2.50%",
+      "subtext": "물가 안정 흐름과 환율 변동성을 함께 살피며 신중 모드로 전환됐습니다.\n연말 가계부채 추이를 확인한 뒤 다음 분기 방향을 정할 예정입니다.\n급격한 변화보다 완만한 조정에 대비할 시점입니다.",
+      "image_path": "work/run_economy/temp_press_photos/press_03.jpg",
+      "photo_outlet": "매일경제",
+      "photo_credit": "매일경제"
+    },
+    {
+      "index": 3,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "예금과 대출, 온도 차 확대",
+      "hero_stat": "12월 16일(수)",
+      "subtext": "정기예금 금리는 소폭 내리는 반면 대출 금리는 버티는 흐름입니다.\n고정형과 변동형 상품 사이의 금리 격차를 비교하는 것이 유리합니다.\n만기가 다가오는 자금은 분산 예치로 유동성을 확보해 두세요.",
+      "image_path": "work/run_economy/temp_press_photos/press_05.jpg",
+      "image_path_2": "work/run_economy/temp_press_photos/press_09.jpg",
+      "photo_outlet": "AI Editorial",
+      "photo_credit": "AI Editorial"
+    },
+    {
+      "index": 4,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "headline": "체감 물가가 가계 전략의 열쇠",
+      "hero_stat": "2026년 4분기",
+      "subtext": "에너지와 식료품 가격 변동이 여전히 소비자 지갑에 영향을 줍니다.\n고정 지출 비중을 점검하고 예비비를 확보하는 기본기가 중요합니다.\n변동성이 큰 구간일수록 차분한 현금 흐름 관리가 힘을 발휘합니다.",
+      "image_path": "work/run_economy/temp_press_photos/press_02.jpg",
+      "photo_outlet": "연합뉴스",
+      "photo_credit": "연합뉴스"
+    },
+    {
+      "index": 5,
+      "visual_mode": "press_photo",
+      "layout": "magazine_ending",
+      "is_ending": true,
+      "headline": "마무리",
+      "subtext": "오늘의 핵심 뉴스를 한눈에 정리했습니다.\n저장해 두고 언제든 다시 확인해 보세요.",
+      "source_summary": "참고: 한국경제 외 2곳 보도",
+      "photo_outlet": "한국경제",
+      "photo_credit": "한국경제"
+    }
+  ]
+}

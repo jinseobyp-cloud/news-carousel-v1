@@ -1,0 +1,83 @@
+{
+  "date": "20261215",
+  "category": "economy",
+  "slug": "sample-rate-briefing",
+  "title": "기준금리 동결 시그널, 내 대출과 예금은 어떻게 달라질까",
+  "source_excerpt": "가상 테스트용 경제 기사 요약문입니다. 한국은행 금융통화위원회는 이번 정례회의에서 물가 둔화 속도와 가계부채 흐름을 동시에 살피며 기준금리를 연 3.00% 수준으로 유지하는 방안을 논의했습니다.",
+  "caption": "기준금리가 3.00%에서 잠시 멈춰 섰습니다.\n\n예금 금리, 주택담보대출, 환율까지 우리 지갑에 어떤 변화가 오는지 6장으로 핵심만 쉽게 정리했습니다.\n\n※ 본 카드는 news-carousel-v1 기능 검증용 가상 샘플이며 특정 투자 권유가 아닙니다.",
+  "pinned_comment": "궁금하신 경제 용어나 주제가 있다면 댓글로 남겨주세요. 다음 브리핑에서 쉽게 풀어 드리겠습니다.",
+  "hashtags": ["경제뉴스", "기준금리", "카드뉴스", "생활경제", "재테크기초"],
+  "sources": [
+    {
+      "outlet": "가상 경제 브리핑 (테스트 샘플)",
+      "title": "금리 동결 기조와 가계 금융 체크포인트",
+      "url": "https://example.com/sample-economy-briefing",
+      "published_at": "2026-12-15"
+    }
+  ],
+  "render": {
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "생활경제 브리핑"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "visual_mode": "ai_editorial",
+      "theme": "navy",
+      "kicker": "핵심 요약",
+      "headline": "기준금리 {3.00%} 동결?\n내 {예금·대출}에 올 변화",
+      "subtext": "물가 안정과 가계부채 사이, 숫자로 쉽게 읽는 6장 요약",
+      "ai_prompt": "minimalist dark navy architectural financial chart motif, subtle gold geometric light lines, no text, no people"
+    },
+    {
+      "index": 2,
+      "visual_mode": "typo_data_card",
+      "theme": "dark",
+      "kicker": "핵심 숫자",
+      "hero_stat": "3.00%",
+      "hero_label": "기준금리 동결 시나리오 (가상 샘플)",
+      "headline": "급격한 {인하}보다\n{속도 조절}에 무게",
+      "subtext": "물가 상승세가 둔화됐지만 환율 변동성과 부채 관리가 변수입니다."
+    },
+    {
+      "index": 3,
+      "visual_mode": "typo_data_card",
+      "theme": "crimson_accent",
+      "kicker": "주의 포인트",
+      "hero_stat": "±0.25%p",
+      "hero_label": "예상 금리 변동 폭 (가상 샘플)",
+      "headline": "붉은 배경에서 {r:레드 강조}는\n자동으로 {골드}로 전환됩니다",
+      "subtext": "글자가 배경에 묻히지 않도록 색상을 자동으로 보호합니다."
+    },
+    {
+      "index": 4,
+      "visual_mode": "typo_data_card",
+      "theme": "warm_paper",
+      "kicker": "생활 체감",
+      "quote_text": "금리 숫자 하나보다 내 {대출 만기}와 {고정·변동} 비중을 먼저 확인하세요.",
+      "quote_author": "생활경제 체크리스트",
+      "headline": "예금은 {b:분산 예치},\n대출은 {금리 재점검}",
+      "subtext": "만기가 다른 상품을 나눠 두면 금리 변동 충격을 줄일 수 있습니다."
+    },
+    {
+      "index": 5,
+      "visual_mode": "typo_data_card",
+      "theme": "navy",
+      "kicker": "체크 포인트 3",
+      "headline": "1. 주담대 {중도상환수수료} 확인\n2. 고금리 {단기 대출} 우선 정리\n3. 비상금은 {파킹통장} 분리 보관",
+      "subtext": "시장 전망을 단정 짓지 않고 내 현금 흐름을 먼저 지키는 것이 핵심입니다."
+    },
+    {
+      "index": 6,
+      "visual_mode": "ai_editorial",
+      "theme": "dark",
+      "kicker": "마무리",
+      "headline": "어려운 경제 뉴스,\n{하루 1분}이면 충분합니다",
+      "subtext": "도움이 되셨다면 저장해 두고 다음 금융 점검 때 다시 꺼내 보세요.",
+      "ai_prompt": "calm minimalist dark editorial grid background with soft warm gold horizon glow, no text, no people",
+      "is_ending": true
+    }
+  ]
+}

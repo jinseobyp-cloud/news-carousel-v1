@@ -1,0 +1,132 @@
+{
+  "date": "20261216",
+  "category": "culture",
+  "slug": "hokusai-thirty-six-views",
+  "title": "파도 너머 작은 산, 호쿠사이 후가쿠 36경 8선",
+  "caption": "거대한 파도와 붉게 물든 산, 다리 너머 멀리 보이는 봉우리까지.\n\n19세기 일본 우키요에의 거장 가쓰시카 호쿠사이(1760~1849)가 70대에 완성한 연작 〈후가쿠 36경〉 가운데 8점을 모았습니다.\n\n가장 앞에는 일상의 풍경을, 가장 멀리에는 흔들리지 않는 후지산을 두어 매 장마다 전혀 다른 계절과 바람의 결을 느낄 수 있습니다.\n\n여러분은 8점 중 어떤 풍경이 가장 마음에 남으시나요? 저장해 두고 천천히 감상해 보세요.\n\n출처: 가쓰시카 호쿠사이 〈후가쿠 36경〉 (퍼블릭 도메인)",
+  "pinned_comment": "가장 마음에 드는 작품은 몇 번째 장인가요? 댓글로 번호와 이유를 남겨 주세요!",
+  "hashtags": [
+    "호쿠사이",
+    "후가쿠36경",
+    "우키요에",
+    "명화감상",
+    "고전미술",
+    "전시추천",
+    "daytripper_mag"
+  ],
+  "render": {
+    "style_preset": "magazine_fullbleed",
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "daytripper mag",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper",
+    "footer_right": "Culture"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "layout": "magazine_cover",
+      "visual_mode": "verified_public",
+      "image_path": "img_01.jpg",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "photo_credit": "©호쿠사이 · Public Domain",
+      "headline": "파도 너머 작은 산,\n호쿠사이의 후지산"
+    },
+    {
+      "index": 2,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_02.jpg",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "photo_credit": "©호쿠사이 · Public Domain",
+      "headline": "아오야마 엔자마쓰",
+      "kicker": "1830년대",
+      "subtext": "방석처럼 둥글게 퍼진 소나무 언덕 위로 잔잔한 구름과 후지산이 떠오릅니다. 나무 그늘에 둘러앉아 술잔을 나누는 사람들의 여유가 그대로 전해지는 장면입니다."
+    },
+    {
+      "index": 3,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_03.jpg",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "photo_credit": "©호쿠사이 · Public Domain",
+      "headline": "부슈 다마가와",
+      "kicker": "1830년대",
+      "subtext": "잔물결이 끝없이 번지는 다마강을 나룻배 한 척이 천천히 건넙니다. 강변의 말과 사람, 옅은 안개 너머 솟은 흰 설산이 맑은 여백을 이룹니다."
+    },
+    {
+      "index": 4,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_04.jpg",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "photo_credit": "©호쿠사이 · Public Domain",
+      "headline": "부슈 센주",
+      "kicker": "1830년대",
+      "subtext": "수문 기둥 사이로 작은 후지산이 액자처럼 걸려 있습니다. 붉은 말의 고삐를 쥔 농부와 낚싯대를 드리운 두 인물이 살아 있는 에도의 일상을 보여 줍니다."
+    },
+    {
+      "index": 5,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_05.jpg",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "photo_credit": "©호쿠사이 · Public Domain",
+      "headline": "도토 스루가다이",
+      "kicker": "1830년대",
+      "subtext": "에도의 언덕길을 오르내리는 상인과 행인들, 왼쪽의 커다란 소나무와 오른쪽 기와지붕 사이로 먼 후지산이 조용히 모습을 드러냅니다."
+    },
+    {
+      "index": 6,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_06.jpg",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "photo_credit": "©호쿠사이 · Public Domain",
+      "headline": "후카가와 만넨바시 아래",
+      "kicker": "1830년대",
+      "subtext": "커다란 아치형 다리가 화면을 시원하게 가로지르고, 그 교각 아래로 후지산과 잔잔한 강 위의 나룻배가 한눈에 펼쳐지는 대담한 구도의 명작입니다."
+    },
+    {
+      "index": 7,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_07.jpg",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "photo_credit": "©호쿠사이 · Public Domain",
+      "headline": "개풍쾌청 · 붉은 후지",
+      "kicker": "1830년대",
+      "subtext": "푸른 하늘에 새털구름이 수평으로 흐르고, 아침 햇살을 받은 후지산이 붉게 타오릅니다. 군더더기 없는 색면만으로 장엄함을 극대화한 걸작입니다."
+    },
+    {
+      "index": 8,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "img_08.jpg",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "photo_credit": "©호쿠사이 · Public Domain",
+      "headline": "산하백우 · 검은 후지",
+      "kicker": "1830년대",
+      "subtext": "정상은 맑게 개었지만 산자락에는 먹구름과 번개가 갈라집니다. 붉은 후지와 짝을 이루는 대담한 명암 대비가 압도적인 긴장감을 전합니다."
+    },
+    {
+      "index": 9,
+      "layout": "magazine_ending",
+      "visual_mode": "verified_public",
+      "image_license": "Public Domain (Katsushika Hokusai, 1760-1849)",
+      "is_ending": true,
+      "subtext": "일상과 자연 사이, 흔들리지 않는 풍경 8점을 담았습니다.\n마음에 남은 한 장을 저장해 두고 다시 만나 보세요.",
+      "source_summary": "출처: 가쓰시카 호쿠사이 〈후가쿠 36경〉 (Public Domain)"
+    }
+  ],
+  "sources": [
+    {
+      "outlet": "Public Domain Art Archive",
+      "title": "Katsushika Hokusai — Thirty-Six Views of Mount Fuji (富嶽三十六景)",
+      "url": "https://en.wikipedia.org/wiki/Thirty-Six_Views_of_Mount_Fuji",
+      "published_at": "1830"
+    }
+  ]
+}

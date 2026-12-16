@@ -1,0 +1,163 @@
+{
+  "date": "20261216",
+  "category": "economy",
+  "photo_mode": "press_photo",
+  "slug": "warren-buffett-will-revealed",
+  "title": "워런 버핏 유언장 공개\n비서·직원·재단으로 간 재산",
+  "caption": "96세로 별세한 '투자의 귀재' 워런 버핏의 유언장이 네브래스카주 법원에 접수되며 공개됐습니다.\n\n개인 비서 300만 달러, 본사 직원 20여 명, 이웃까지 챙긴 따뜻한 유산 배정부터 약 1,600억 달러 상당의 버크셔 해서웨이 지분을 가족 관련 재단 4곳에 8년에 걸쳐 기부한다는 계획까지 6장으로 정리했습니다.\n\n참고: BBC News 코리아 외 2곳 보도",
+  "pinned_comment": "버핏의 유언장 내용 중 가장 인상 깊었던 대목은 무엇인가요? 댓글로 생각을 나눠 주세요.",
+  "hashtags": [
+    "워런버핏",
+    "유언장",
+    "버크셔해서웨이",
+    "기빙플레지",
+    "경제뉴스",
+    "데이트리퍼매거진"
+  ],
+  "render": {
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "daytripper mag",
+    "style_preset": "magazine_fullbleed",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper_mag",
+    "footer_right": "economy",
+    "wordmark_left": "daytripper",
+    "wordmark_right": "mag",
+    "initials": "DT",
+    "photo_mode": "press_photo",
+    "footer_source_label": "사진 BBC News 코리아"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "visual_mode": "press_photo",
+      "layout": "magazine_cover",
+      "theme": "navy",
+      "kicker": "글로벌 경제",
+      "headline": "워런 버핏 유언장 공개\n비서·직원 챙긴 {1570억달러}",
+      "subtext": "207조원 자산가가 마지막까지 남긴 나눔의 약속",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_buffett\\temp_press_photos\\press_01_clean.jpg",
+      "photo_outlet": "BBC News 코리아",
+      "photo_credit": "사진 BBC News 코리아",
+      "image_license": "Press photo (BBC News 코리아, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 2,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "직원 유산",
+      "headline": "오래 일한 직원·이웃까지 챙겼다",
+      "hero_stat": "비서 300만$",
+      "subtext": "개인 비서에게 300만 달러(약 40억원),\nCFO에게 200만 달러를 남겼습니다.\n본사 직원 20여 명과 이웃도 각각 10만 달러씩 받습니다.",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_buffett\\temp_press_photos\\press_02.jpg",
+      "photo_outlet": "채널A",
+      "photo_credit": "사진 채널A",
+      "image_license": "Press photo (채널A 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 3,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "navy",
+      "kicker": "가족 상속",
+      "headline": "가족 상속은 재산의 1% 미만",
+      "hero_stat": "추정 207조원",
+      "subtext": "아내는 1억 달러, 세 자녀는 각 2000만 달러와\n오마하 부동산 및 투자사 지분을 물려받습니다.\n긴급 의료·재정 위기용 2000만 달러 신탁도 꾸렸습니다.",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_buffett\\temp_press_photos\\press_07.jpg",
+      "photo_outlet": "TV조선",
+      "photo_credit": "사진 TV조선",
+      "image_license": "Press photo (TV조선/연합뉴스 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 4,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "기부 철학",
+      "headline": "생전 720억 달러 기부, 99% 약속",
+      "hero_stat": "기빙 플레지",
+      "subtext": "2010년 빌 게이츠와 억만장자 기부 서약을 시작해\n생전 이미 720억 달러 이상을 환원했습니다.\n보유 지분 1600억 달러도 8년간 자선단체로 갑니다.",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_buffett\\temp_press_photos\\press_06.jpg",
+      "photo_outlet": "TV조선",
+      "photo_credit": "사진 TV조선",
+      "image_license": "Press photo (TV조선 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 5,
+      "visual_mode": "press_photo",
+      "layout": "magazine_body",
+      "theme": "dark",
+      "kicker": "재단 배정",
+      "headline": "게이츠 재단은 제외, 가족 재단 4곳으로",
+      "hero_stat": "별세 2주 전 발표",
+      "subtext": "지난 7월 게이츠 재단 기부를 멈춘 뒤\n이번 유언장 수혜 명단에서도 제외했습니다.\n수잔 톰슨 버핏 재단 등 가족 재단 4곳이 받습니다.",
+      "image_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_buffett\\temp_press_photos\\press_09.jpg",
+      "photo_outlet": "TV조선",
+      "photo_credit": "사진 TV조선",
+      "image_license": "Press photo (TV조선 보도사진, 출처 표기 및 비상업적 뉴스 요약)",
+      "is_ending": false
+    },
+    {
+      "index": 6,
+      "visual_mode": "press_photo",
+      "layout": "magazine_ending",
+      "theme": "navy",
+      "kicker": "뉴스 브리핑",
+      "headline": "마무리",
+      "subtext": "워런 버핏의 마지막 유언과 기부 계획을 정리했습니다.\n저장해 두고 언제든 다시 확인해 보세요.",
+      "source_summary": "참고: BBC News 코리아 외 2곳 보도",
+      "photo_outlet": "BBC News 코리아",
+      "photo_credit": "사진 BBC News 코리아",
+      "image_license": "Press photo (BBC News 코리아, 표지 블러 배경)",
+      "is_ending": true
+    }
+  ],
+  "sources": [
+    {
+      "outlet": "BBC News 코리아",
+      "title": "워런 버핏 유언장 공개…오래 일한 직원들에게 수백만달러 유산 남겨",
+      "url": "https://www.bbc.com/korean/articles/c8g467lkwyp0o",
+      "published_at": "2026-12-15"
+    },
+    {
+      "outlet": "채널A",
+      "title": "버핏이 남긴 270억…미 여성 앵커 “한 푼도 안 받겠다”",
+      "url": "https://n.news.naver.com/article/449/0000370912",
+      "published_at": "2026-12-16"
+    },
+    {
+      "outlet": "TV조선",
+      "title": "[티조챗] '버핏 유언장' 누구까지 챙겼나? 아내 1300억·비서 40억·이웃 1억3000만원",
+      "url": "https://n.news.naver.com/article/448/0000501250",
+      "published_at": "2026-12-16"
+    }
+  ],
+  "source_excerpt": "억만장자 투자자 워런 버핏이 96세로 별세한 뒤 네브래스카주 법원에 접수된 유언장이 공개됐다. 개인 비서에게 300만 달러, CFO에게 200만 달러, 본사 직원 20여 명과 이웃에게 각 10만 달러를 남겼으며, 가족 상속액은 전체 추정 재산 1570억 달러의 1% 미만이다. 약 1600억 달러 상당의 버크셔 해서웨이 지분은 8년에 걸쳐 자선단체에 기부되며, 게이츠 재단 대신 가족 관련 재단 4곳이 주식을 받는다.",
+  "fact_sheet": {
+    "verified_facts": [
+      "96세로 별세한 워런 버핏의 유언장이 네브래스카주 법원에 접수됨",
+      "개인 비서 300만 달러(약 40억원), CFO 200만 달러, 본사 직원 20여 명·개인 트레이너·이웃 각 10만 달러 유산 배정",
+      "아내 1억 달러, 세 자녀 각 2000만 달러 및 오마하 11에이커 부동산·유니웨이 파트너스 지분 상속",
+      "생전 추정 재산 1570억 달러(약 207조8000억원), 생전 기부액 포브스 추산 720억 달러 이상",
+      "약 1600억 달러 상당의 버크셔 해서웨이 지분은 8년에 걸쳐 자선단체 기부 예정",
+      "지난 7월 게이츠 재단 기부 중단 이후 유언장 수혜 목록에서 제외, 가족 관련 재단 4곳이 수혜 예정"
+    ],
+    "key_numbers": [
+      "96세 (별세 나이)",
+      "1570억 달러 (추정 재산, 약 207조8000억원)",
+      "300만 달러 (개인 비서 유산)",
+      "200만 달러 (CFO 유산)",
+      "1억 달러 (아내 유산)",
+      "2000만 달러 (자녀 1인당 유산)",
+      "720억 달러+ (생전 기부액)"
+    ],
+    "official_quotes": []
+  }
+}

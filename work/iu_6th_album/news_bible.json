@@ -1,0 +1,99 @@
+{
+  "date": "20261216",
+  "category": "entertainment",
+  "slug": "iu-clear-concept-photos",
+  "title": "말갛고 서늘한 분위기, 아이유 새 컨셉 포토 화제",
+  "caption": "내년 정규 6집을 앞두고 공개된 아이유의 포스터·컨셉 포토가 온라인 커뮤니티에서 뜨거운 반응을 얻고 있습니다.\n\n꾸밈없이 맑고 청초하면서도 어딘가 서늘한 눈빛이 돋보이는 컷들이 공개되자, 팬들 사이에서는 예전 앨범 감성이 떠오른다며 기대감이 커지고 있습니다.\n\n공개된 사진 가운데 가장 마음에 남는 무드는 몇 번째 장인가요? 댓글로 함께 나눠 보세요.\n\n출처: 네이트 판 게시글 (공개 컨셉 포토)",
+  "pinned_comment": "이번 컨셉 포토 5컷 중 가장 좋아하는 분위기는 몇 번인가요? 댓글로 알려 주세요!",
+  "hashtags": [
+    "아이유",
+    "IU",
+    "정규6집",
+    "컨셉포토",
+    "컴백기대",
+    "연예이슈",
+    "daytripper_mag"
+  ],
+  "render": {
+    "style_preset": "magazine_fullbleed",
+    "show_page_badge": false,
+    "bottom_scrim": true,
+    "output_root": "E:\\인스타 카드뉴스\\완성본",
+    "brand_label": "daytripper_mag",
+    "channel_handle": "@daytripper_mag",
+    "footer_left": "daytripper_mag",
+    "footer_right": "entertainment"
+  },
+  "slides": [
+    {
+      "index": 1,
+      "layout": "magazine_cover",
+      "visual_mode": "verified_public",
+      "image_path": "photos/iu_03.jpg",
+      "image_license": "Community post editorial reference (credit: 네이트 판)",
+      "photo_credit": "네이트 판",
+      "headline": "말갛고 서늘한 분위기,\n아이유 새 컨셉 포토"
+    },
+    {
+      "index": 2,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "photos/iu_04.jpg",
+      "image_license": "Community post editorial reference (credit: 네이트 판)",
+      "photo_credit": "네이트 판",
+      "headline": "담백한 옆선",
+      "kicker": "정규 6집 기대",
+      "subtext": "과한 장식 없이 자연광 아래 드러난 옆선과 맑은 피부 톤이 차분한 여운을 남깁니다. 청초한 맨얼굴 무드가 온라인에서 큰 호응을 얻었습니다."
+    },
+    {
+      "index": 3,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "photos/iu_08.jpg",
+      "image_license": "Community post editorial reference (credit: 네이트 판)",
+      "photo_credit": "네이트 판",
+      "headline": "서늘하고 맑은 눈빛",
+      "kicker": "SNS 공개 컷",
+      "subtext": "하얀 컵을 든 채 허공을 응시하는 클로즈업 컷입니다. 말간 인상에 차분한 긴장감이 더해져 팬들 사이에서 '치트키 비주얼'이라는 반응이 이어졌습니다."
+    },
+    {
+      "index": 4,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "photos/iu_05.jpg",
+      "image_license": "Community post editorial reference (credit: 네이트 판)",
+      "photo_credit": "네이트 판",
+      "headline": "붉은 사과와 정적",
+      "kicker": "포스터 무드",
+      "subtext": "테이블 위 붉은 사과 너머로 시선을 머무른 장면입니다. 옅은 색감과 고요한 분위기가 어우러져 새 앨범이 들려줄 이야기에 호기심을 더합니다."
+    },
+    {
+      "index": 5,
+      "layout": "magazine_body",
+      "visual_mode": "verified_public",
+      "image_path": "photos/iu_06.jpg",
+      "image_license": "Community post editorial reference (credit: 네이트 판)",
+      "photo_credit": "네이트 판",
+      "headline": "예전 감성과 새 기대",
+      "kicker": "팬 반응",
+      "subtext": "창가 빛을 등진 차분한 컷이 공개되자 '예전 앨범 분위기가 떠오른다', '티저 멜로디부터 기대된다'는 댓글 반응이 빠르게 모이고 있습니다."
+    },
+    {
+      "index": 6,
+      "layout": "magazine_ending",
+      "visual_mode": "verified_public",
+      "image_license": "Community post editorial reference (credit: 네이트 판)",
+      "is_ending": true,
+      "subtext": "말갛고 청초한 아이유의 새 컨셉 포토를 담았습니다.\n가장 마음에 드는 컷을 댓글로 남겨 보세요.",
+      "source_summary": "출처: 네이트 판 게시글 (공개 컨셉 포토)"
+    }
+  ],
+  "sources": [
+    {
+      "outlet": "네이트 판",
+      "title": "치트키 들고 왔구나 말간 아이유",
+      "url": "https://pann.nate.com/talk/375772645",
+      "published_at": "2026-12-16"
+    }
+  ]
+}

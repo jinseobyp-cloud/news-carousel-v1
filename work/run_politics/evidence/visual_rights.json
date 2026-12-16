@@ -1,0 +1,73 @@
+{
+  "photo_mode": "press_photo",
+  "outlet": "조선일보",
+  "article_url": "https://v.daum.net/v/20261216131932247",
+  "total_valid_photos": 5,
+  "photos": [
+    {
+      "photo_index": 1,
+      "outlet": "조선일보",
+      "article_title": "철권 통치 네타냐후는 왜 권좌에서 내려왔나...현지에서 들어보니",
+      "article_url": "https://v.daum.net/v/20261216131932247",
+      "image_url": "https://t1.daumcdn.net/news/202612/16/chosun/20261216131934144qtoy.jpg",
+      "original_filename": "20261216131934144qtoy.jpg",
+      "local_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_01.jpg",
+      "caption": "아이젠코트 총리가 취임한 직후인 11일 이스라엘은 팔레스타인 가자시티와 북바 자발리아 등을 공습했다. 2023년 10월 팔레스타인 무장단체 하마스의 공격으로 시작된 전쟁으로 인한 비극은 끝나지 않았다./연합뉴스 신화통신",
+      "width": 5000,
+      "height": 3333,
+      "sha256": "312380c8964d01c2249d32c805bf07a9f1a271d362179f0b46a32204b797eb40"
+    },
+    {
+      "photo_index": 2,
+      "outlet": "조선일보",
+      "article_title": "철권 통치 네타냐후는 왜 권좌에서 내려왔나...현지에서 들어보니",
+      "article_url": "https://v.daum.net/v/20261216131932247",
+      "image_url": "https://t1.daumcdn.net/news/202612/16/chosun/20261216132334454eyru.jpg",
+      "original_filename": "20261216132334454eyru.jpg",
+      "local_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_02.jpg",
+      "caption": "10일 이스라엘 정권을 잡은 가디 아이젠코트 총리. 군 출신으로 안보 의식은 강하지만 베냐민 네타냐후 전 총리보다는 온건한 성향으로 평가 받는다./AFP 연합뉴스",
+      "width": 5000,
+      "height": 3335,
+      "sha256": "e82207b46795006c18150e636ef1e43df7641a9c51e08aea2dded35575e0bb19"
+    },
+    {
+      "photo_index": 3,
+      "outlet": "조선일보",
+      "article_title": "철권 통치 네타냐후는 왜 권좌에서 내려왔나...현지에서 들어보니",
+      "article_url": "https://v.daum.net/v/20261216131932247",
+      "image_url": "https://t1.daumcdn.net/news/202612/16/chosun/20261216132335967dwlt.jpg",
+      "original_filename": "20261216132335967dwlt.jpg",
+      "local_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_03.jpg",
+      "caption": "이스라엘 비영리 안보 연구·교육 기관 '알마'의 조이 레보르닉 박사가 무장정파 헤즈볼라의 이스라엘 북부 지역 공격 관련 내용을 설명하고 있다./윤주헌 기자",
+      "width": 4032,
+      "height": 3024,
+      "sha256": "17fb5fd0faba524e54c8c9302e47c736861a8eac1058f5c394d703b48042b919"
+    },
+    {
+      "photo_index": 4,
+      "outlet": "조선일보",
+      "article_title": "철권 통치 네타냐후는 왜 권좌에서 내려왔나...현지에서 들어보니",
+      "article_url": "https://v.daum.net/v/20261216131932247",
+      "image_url": "https://t1.daumcdn.net/news/202612/16/chosun/20261216131938616ctcq.jpg",
+      "original_filename": "20261216131938616ctcq.jpg",
+      "local_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_04.jpg",
+      "caption": "하가이 샤그리르 이스라엘 외무부 아시아·태평양 동북아시아 담당국장이 9일 아이젠코트 정부 출범 이후 이스라엘 정책 변화 등에 대해 설명하고 있다./주한 이스라엘 대사관",
+      "width": 3024,
+      "height": 4032,
+      "sha256": "f2fb6ed5a90869872a02bf4778b28876332c4cd873442c26a1eda59a40d2a4e8"
+    },
+    {
+      "photo_index": 5,
+      "outlet": "조선일보",
+      "article_title": "철권 통치 네타냐후는 왜 권좌에서 내려왔나...현지에서 들어보니",
+      "article_url": "https://v.daum.net/v/20261216131932247",
+      "image_url": "https://img1.daumcdn.net/thumb/S1200x630/?fname=https://t1.daumcdn.net/news/202612/16/chosun/20261216131934144qtoy.jpg",
+      "original_filename": "S1200x630",
+      "local_path": "c:\\Users\\jinse\\OneDrive\\바탕 화면\\카드봇\\news-carousel-v1\\work\\run_politics\\temp_press_photos\\press_05.jpg",
+      "caption": "",
+      "width": 1200,
+      "height": 630,
+      "sha256": "43cb8332010b4cb556a9e8dbf10173f18a724ac24fd8b7c7ee5940db975456cc"
+    }
+  ]
+}
