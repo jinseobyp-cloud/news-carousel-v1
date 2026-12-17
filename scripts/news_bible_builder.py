@@ -253,6 +253,120 @@ def _enforce_magazine_structure(bible: dict, cards: int, default_handle: str = "
             sl["is_ending"] = False
 
 
+ALT_TEXT_FORBIDDEN_PATTERNS = [
+    "옆모습",
+    "응시하",
+    "바라보",
+    "쪼그려",
+    "턱에 괴",
+    "턱을 괴",
+    "웃고 있",
+    "고개를 숙여",
+    "미소 짓",
+    "정면을 보",
+    "어딘가를",
+    "포즈를 취하",
+    "재킷을 입은",
+    "드레스를 입은",
+]
+
+
+def _extract_mandatory_facts(client, raw: dict, fact_sheet: dict) -> dict:
+    """기사 원문 전체에서 독자가 반드시 알아야 할 4대 필수 팩트(원인, 물증, 직접 인용구, 시점/수치)를 추출한다."""
+    excerpt = str(raw.get("source_excerpt") or "")[:3800]
+    topic = str(raw.get("topic") or fact_sheet.get("topic") or "")
+    prompt = f"""당신은 시사 매거진의 데스크(편집국장)입니다.
+아래 기사 원문에서 카드뉴스 본문에 **반드시 빠짐없이 들어가야 할 핵심 팩트 4가지**를 추출해 JSON으로 출력하세요.
+
+[주제]: {topic}
+[팩트 시트]: {json.dumps(fact_sheet, ensure_ascii=False)}
+[기사 원문 발췌]:
+{excerpt}
+
+[추출 항목]
+1. cause_and_event: 핵심 사건과 구체적 원인 (Why & What, 1문장)
+2. key_detail_evidence: 결정적 디테일·물증 (어디에 무엇이 있었는지, 1문장)
+3. direct_quotes: 당사자·관계자의 가장 임팩트 있는 직접 인용구 1~2개 (원문 핵심 발언을 큰따옴표 없이 순수 문장 배열로)
+4. key_dates_numbers: 핵심 시점·일정·수치 (예: 날짜, 연도, 경과 기간)
+5. required_keywords: 본문 카드에 반드시 포함되어야 할 핵심 키워드 3~5개 (짧은 명사/어구)
+
+아래 JSON만 출력하세요:
+```json
+{{
+  "cause_and_event": "...",
+  "key_detail_evidence": "...",
+  "direct_quotes": ["..."],
+  "key_dates_numbers": "...",
+  "required_keywords": ["...", "...", "..."]
+}}
+```"""
+    try:
+        resp = _generate_with_retry(client, prompt)
+        parsed = _extract_json_block(resp.text or "")
+        return {
+            "cause_and_event": str(parsed.get("cause_and_event") or "").strip(),
+            "key_detail_evidence": str(parsed.get("key_detail_evidence") or "").strip(),
+            "direct_quotes": [str(q).strip() for q in (parsed.get("direct_quotes") or []) if str(q).strip()][:2],
+            "key_dates_numbers": str(parsed.get("key_dates_numbers") or "").strip(),
+            "required_keywords": [str(k).strip() for k in (parsed.get("required_keywords") or []) if str(k).strip()][:5],
+        }
+    except Exception:
+        return {
+            "cause_and_event": str(fact_sheet.get("core_event") or topic),
+            "key_detail_evidence": "",
+            "direct_quotes": [],
+            "key_dates_numbers": "",
+            "required_keywords": [],
+        }
+
+
+def audit_editorial_quality(bible: dict) -> list[str]:
+    """편집국장 최종 팩트 검수: (1) 필수 팩트/키워드 누락, (2) 2번 카드 떡밥 회수, (3) Alt-Text 사진 묘사 금지 검사."""
+    issues: list[str] = []
+    slides = sorted(bible.get("slides", []), key=lambda s: s.get("index", 0))
+    if len(slides) < 3:
+        return issues
+
+    body_slides = slides[1:-1]
+    body_text = " ".join(
+        f"{sl.get('headline', '')} {sl.get('subtext', '')}" for sl in body_slides
+    )
+    slide2_text = f"{body_slides[0].get('headline', '')} {body_slides[0].get('subtext', '')}"
+
+    # 1) 금지된 사진 묘사(Alt-Text) 검사
+    alt_hits = []
+    for sl in slides[:-1]:
+        txt = f"{sl.get('headline', '')} {sl.get('subtext', '')}"
+        for pat in ALT_TEXT_FORBIDDEN_PATTERNS:
+            if pat in txt:
+                alt_hits.append(f"카드 {sl.get('index')}('{pat}')")
+    if alt_hits:
+        issues.append(f"사진 묘사(Alt-Text) 금지 표현 발견: {', '.join(alt_hits)}")
+
+    # 2) 필수 팩트 키워드 및 직접 인용구 포함 검사
+    mf = bible.get("mandatory_facts") or {}
+    req_kws = [str(k).strip() for k in (mf.get("required_keywords") or []) if len(str(k).strip()) >= 2]
+    if req_kws:
+        missing_kws = [kw for kw in req_kws if kw not in body_text]
+        # 핵심 키워드 중 절반 이상 누락 시 실패
+        if len(missing_kws) > max(1, len(req_kws) // 2):
+            issues.append(f"필수 팩트 키워드 본문 누락: {', '.join(missing_kws)}")
+
+    quotes = [str(q).strip() for q in (mf.get("direct_quotes") or []) if len(str(q).strip()) >= 4]
+    if quotes and ('"' not in body_text and "“" not in body_text and "‘" not in body_text):
+        issues.append("당사자·관계자 직접 인용구(\"...\")가 본문 카드에 포함되지 않음")
+
+    # 3) 2번 카드 떡밥 회수(원인/핵심 디테일 포함) 검사
+    cause_tokens = [
+        t for t in re.findall(r"[가-힣A-Za-z0-9]{2,}", f"{mf.get('cause_and_event', '')} {mf.get('key_detail_evidence', '')}")
+        if t not in ("있는", "했다", "했습니다", "대한", "위해", "통해", "것으로", "이유", "사건", "모습")
+    ]
+    if cause_tokens and not any(tok in slide2_text for tok in cause_tokens[:8]):
+        issues.append("2번 카드에서 표지 질문에 대한 핵심 원인/정답(Hook-Payoff)이 즉시 회수되지 않음")
+
+    return issues
+
+
 def build_bible(
     raw_sources_path: Path,
     cards: int = 7,
@@ -479,24 +593,59 @@ def build_bible(
         other_cnt = max(0, len(unique_outlets) - 1)
         ref_line = f"참고: {lead_outlet} 외 {other_cnt}곳 보도" if other_cnt > 0 else f"참고: {lead_outlet} 보도"
         needed_photos = max(1, cards)
-        raw_press_photos = raw.get("press_photos") or []
-        if raw_press_photos:
-            # 단일/다중 기사의 고유 보도사진을 중복 없이 순서대로 배정
-            photo_slots = _deduplicate_photo_items(raw_press_photos)[:max(1, needed_photos)]
+        manifest_path_str = raw.get("photo_manifest_path") or str(Path(raw_path).parent / "photo_manifest.json")
+        manifest_path = Path(manifest_path_str)
+        manifest = None
+        if manifest_path.exists():
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            photo_slots = manifest.get("approved") or []
+            cover_qualified = [p for p in photo_slots if int(p.get("cover_score", 0)) >= 8]
+            if len(cover_qualified) == 0:
+                raise RuntimeError(
+                    "[제작 중단] 표지 자격(cover_score >= 8)을 갖춘 깨끗한 주인공 단독 보도사진이 0장입니다. "
+                    "합성이미지·자막 떡칠·구석 인물 사진으로는 표지를 제작할 수 없으므로, 깨끗한 보도사진이 포함된 기사를 추가하거나 사진을 보강해 주세요."
+                )
+            if len(photo_slots) < 3:
+                raise RuntimeError(
+                    f"[제작 중단] 사진 감별사(photo_auditor)를 통과한 고유 사진이 {len(photo_slots)}장뿐입니다 (최소 3장 필요). "
+                    "불량·중복 카드를 억지로 만들지 않도록 제작을 중단합니다. 사진이 풍부한 기사를 추가해 주세요."
+                )
         else:
-            photo_slots = _select_press_photos_diverse(sources_list, needed=max(1, needed_photos))
+            raw_press_photos = raw.get("press_photos") or []
+            if raw_press_photos:
+                photo_slots = _deduplicate_photo_items(raw_press_photos)[:max(1, needed_photos)]
+            else:
+                photo_slots = _select_press_photos_diverse(sources_list, needed=max(1, needed_photos))
+            cover_qualified = photo_slots
 
         # [중복 사진 제외 & 1카드 1고유 사진 원칙]
-        # 확보된 고유 사진 장수에 맞춰 카드 장수를 자동 제한 (사진 재사용 및 단색 카드 억지 연장 금지)
         unique_cnt = len(photo_slots)
         if unique_cnt >= 1:
             max_cards_by_photos = 1 if (unique_cnt == 1 and cards == 1) else min(9, unique_cnt + 1)
             if cards > max_cards_by_photos:
                 print(
-                    f"[1카드 1고유 사진 원칙] 확보된 고유 사진 {unique_cnt}장에 맞춰 "
+                    f"[1카드 1고유 사진 원칙] 감별사 통과 고유 사진 {unique_cnt}장에 맞춰 "
                     f"카드 장수를 {cards}장 -> {max_cards_by_photos}장으로 자동 조정합니다."
                 )
                 cards = max_cards_by_photos
+
+        photo_catalog = [
+            {
+                "photo_id": p.get("photo_id", f"P{i:02d}"),
+                "outlet": p.get("outlet", lead_outlet),
+                "cover_score": int(p.get("cover_score", 5)),
+                "evidence_score": int(p.get("evidence_score", 5)),
+                "scene_desc": p.get("scene_desc", ""),
+                "orientation": "landscape" if int(p.get("width", 0)) >= int(p.get("height", 0)) else "portrait",
+            }
+            for i, p in enumerate(photo_slots, 1)
+        ]
+
+        mandatory_facts = _extract_mandatory_facts(client, raw, fact_sheet)
+        print(
+            f"  [팩트 잠금] 원인: {mandatory_facts.get('cause_and_event', '')[:45]}... | "
+            f"키워드 {len(mandatory_facts.get('required_keywords', []))}개 추출"
+        )
 
         if cards == 1:
             role_desc = (
@@ -511,24 +660,26 @@ def build_bible(
         else:
             n_mid = max(0, cards - 2)
             mid_desc = (
-                f"- **2~{cards - 1}장 ({n_mid}장, 본문 보도사진 카드)**: `\"layout\": \"split_numbered\"`, `\"number\": \"01\"`~`\"{n_mid:02d}\"`, "
-                f"headline 2~3줄 요약(`-했습니다`). 각 장마다 서로 다른 고유 사진 1장씩 배정.\n"
+                f"- **2~{cards - 1}장 ({n_mid}장, 본문 보도사진 카드)**: `\"layout\": \"magazine_body\"`, `\"number\": \"01\"`~`\"{n_mid:02d}\"`, "
+                f"headline(20자 내외 뉴스 포인트 소제목) + subtext(2~3줄, 구체적 팩트 + 직접 인용구 `\"...\"`, `-했습니다`). "
+                f"사진 묘사(옷·자세·표정·옆모습·응시 등)는 절대 금지합니다.\n"
                 if n_mid > 0 else ""
             )
             role_desc = (
-                f"- **1장 (index 1, 표지)**: `\"layout\": \"cover_box_highlight\"`, `\"badge\": \"{cat_ko}\"`, headline 2줄(`[[핵심단어]]`), subtext 1줄.\n"
+                f"- **1장 (index 1, 표지)**: `\"layout\": \"magazine_cover\"`, `\"badge\": \"{cat_ko}\"`, headline 2줄(`\\n` 1회), "
+                f"반드시 `cover_score >= 8`인 `photo_id` 중 하나를 선택하세요.\n"
                 f"{mid_desc}"
-                f"- **{cards}장 (index {cards}, 엔딩)**: `\"layout\": \"magazine_ending\"`, `\"is_ending\": true` (표지 배경의 은은한 실루엣 위에 채널 팔로우 배지 배치)."
+                f"- **{cards}장 (index {cards}, 엔딩)**: `\"layout\": \"magazine_ending\"`, `\"is_ending\": true` (표지 사진과 동일한 최고 `cover_score` 단일 컷을 실루엣 배경으로 사용)."
             )
             sample_list = [
-                f'{{"index": 1, "layout": "cover_box_highlight", "visual_mode": "press_photo", "badge": "{cat_ko}", "headline": "첫 줄 제목\\n[[핵심단어]] 요약", "subtext": "부제 한 줄"}}'
+                f'{{"index": 1, "layout": "magazine_cover", "visual_mode": "press_photo", "photo_id": "P01", "badge": "{cat_ko}", "headline": "첫 줄 제목\\n핵심 요약"}}'
             ]
             for j in range(1, n_mid + 1):
                 sample_list.append(
-                    f'{{"index": {j + 1}, "layout": "split_numbered", "number": "{j:02d}", "visual_mode": "press_photo", "headline": "본문 2~3줄 요약입니다."}}'
+                    f'{{"index": {j + 1}, "layout": "magazine_body", "number": "{j:02d}", "visual_mode": "press_photo", "photo_id": "P{j+1:02d}", "headline": "사진 장면에 맞는 소제목", "subtext": "해당 사진의 인물과 장면에 정확히 일치하는 2~3줄 요약입니다."}}'
                 )
             sample_list.append(
-                f'{{"index": {cards}, "layout": "magazine_ending", "visual_mode": "press_photo", "headline": "새로운 소식", "is_ending": true}}'
+                f'{{"index": {cards}, "layout": "magazine_ending", "visual_mode": "press_photo", "photo_id": "P01", "headline": "새로운 소식", "is_ending": true}}'
             )
             sample_slides_json = "[\n    " + ",\n    ".join(sample_list) + "\n  ]"
 
@@ -537,14 +688,34 @@ def build_bible(
         _prof_brand = _prof.get("brand_label", "your_brand_name")
         _prof_handle = _prof.get("channel_handle", "@your_instagram_id")
         bible = {}
-        for attempt in range(1, 3):
-            press_prompt = f"""당신은 인스타그램 시사 매거진 `{_prof_handle}` 스타일의 수석 뉴스 에디터입니다.
-아래 `fact_sheet`만을 재료로 **원문 문장을 절대 베끼지 않고 완전히 새로운 제3자 설명체(`-했습니다`)**로 **정확히 {cards}장**짜리 카드뉴스를 작성하세요.
+        for attempt in range(1, 4):
+            press_prompt = f"""당신은 대한민국 1등 시사·엔터 매거진 `{_prof_handle}`의 수석 에디터입니다.
+아래 `mandatory_facts`(필수 팩트)와 `fact_sheet`만을 재료로 **원문 문장을 베끼지 않고 완전히 새로운 제3자 설명체(`-했습니다`)**로 **정확히 {cards}장**짜리 카드뉴스를 작성하세요.
 {extra_warn}
 
 [카테고리]: {cat} ({cat_ko})
 [관련 언론사 수]: {len(unique_outlets)}곳 ({', '.join(unique_outlets[:8])})
+[필수 팩트 잠금 (mandatory_facts — 본문에 100% 반영 필수)]:
+{json.dumps(mandatory_facts, ensure_ascii=False, indent=2)}
+[검증 통과 보도사진 목록 (photo_manifest)]:
+{json.dumps(photo_catalog, ensure_ascii=False, indent=2)}
 [팩트 시트]: {json.dumps(fact_sheet, ensure_ascii=False)}
+
+[프로 에디터 4대 절대 원칙]
+1. **사진 묘사 절대 금지 (Zero Alt-Text Rule)**:
+   - `scene_desc`는 적합한 사진을 고르기 위한 참고용일 뿐, **절대 본문이나 소제목에 옮겨 적지 마세요.**
+   - 옷차림("짙은 재킷을 입은"), 자세("쪼그려 앉아", "턱에 괸 채", "고개를 숙여"), 표정·시선("어딘가를 응시하는 옆모습", "환하게 웃고 있습니다"), 머리 모양("묶음 머리를 한") 등 사진만 봐도 아는 시각 묘사를 쓰면 즉시 불합격 처리됩니다.
+2. **2번 카드 즉시 회수 (Hook-Payoff)**:
+   - 1번 표지 제목에서 던진 핵심 호기심·질문의 **결정적 정답(사건 원인 + 핵심 물증/직접 인용구)**을 반드시 **2번 카드**에서 즉시 밝히세요.
+3. **필수 팩트 & 직접 인용구 100% 수록**:
+   - `mandatory_facts`의 사건 원인(`cause_and_event`), 결정적 디테일(`key_detail_evidence`), 당사자 직접 인용구(`"..."`), 핵심 시점·수치를 본문(2~{cards-1}장)에 모두 담으세요.
+   - 모든 소제목은 사진 묘사가 아닌 **기사의 핵심 뉴스 포인트**로만 뽑으세요. (예: "이마 위 반창고의 정체", "앞머리를 내릴 수밖에 없었던 이유")
+4. **소주제 중복 & 곁가지(TMI) 절대 금지**:
+   - 같은 의학 설명(예: 기립성 저혈압 설명)이나 같은 사건 설명을 두 장에 걸쳐 반복 서술하지 말고 **딱 1장**으로 통합하세요.
+   - 표지 주제와 흐름이 동떨어진 과거 사생활·결혼 TMI 등으로 억지 장수를 채우지 마세요.
+5. **1사진 1사용 & 사진-글 문맥 찰떡 매칭**:
+   - 각 슬라이드(1~{cards-1}장)에는 서로 다른 `photo_id` 1개씩만 배정하세요. 1장(표지)은 `cover_score >= 8`만 허용하며, `evidence_score >= 8`인 물증 사진은 반드시 본문에 우선 배정하세요.
+   - `scene_desc`를 참고해 사진과 글의 문맥이 자연스럽게 맞물리도록 배정하세요 (예: "부상 원인·반창고" 카드 ↔ 반창고 사진, "앞머리 사연" 카드 ↔ 앞머리/미용실 사진). 단, 사진 묘사 문장은 절대 쓰지 마세요.
 
 [필수 {cards}장 구성 규칙]
 {role_desc}
@@ -583,6 +754,7 @@ def build_bible(
             bible["sources"] = sources_list
             bible["source_excerpt"] = raw.get("source_excerpt", "")
             bible["fact_sheet"] = fact_sheet
+            bible["mandatory_facts"] = mandatory_facts
             bible["slug"] = _make_slug(bible.get("slug", ""))
 
             # 필수 캡션 문구 강제 보장
@@ -600,61 +772,68 @@ def build_bible(
             _enforce_magazine_structure(bible, cards=cards)
             slides = bible["slides"]
             tot = len(slides)
+            photo_by_id = {p.get("photo_id", f"P{i:02d}"): p for i, p in enumerate(photo_slots, 1)}
+            best_cover_ph = cover_qualified[0] if cover_qualified else (photo_slots[0] if photo_slots else None)
+            if best_cover_ph:
+                bible["ending_bg_path"] = best_cover_ph["local_photo_path"]
+                bible["best_cover_photo_id"] = best_cover_ph.get("photo_id", "P01")
+
+            def _apply_photo(sl_dict: dict, ph_dict: dict) -> None:
+                outlet = ph_dict.get("outlet") or lead_outlet
+                sl_dict["visual_mode"] = "press_photo"
+                sl_dict["photo_id"] = ph_dict.get("photo_id", "")
+                sl_dict["scene_desc"] = ph_dict.get("scene_desc", "")
+                sl_dict["cover_score"] = int(ph_dict.get("cover_score", 0))
+                sl_dict["image_path"] = ph_dict["local_photo_path"]
+                sl_dict["photo_outlet"] = outlet
+                sl_dict["photo_credit"] = f"사진 {outlet}"
+                sl_dict["photo_url"] = ph_dict.get("image_url", "")
+                sl_dict["photo_source_url"] = ph_dict.get("url", "")
+                sl_dict["original_filename"] = ph_dict.get("original_filename", "")
+                sl_dict["image_license"] = f"Press photo editorial use — credit: {outlet}"
+
+            used_photo_ids = set()
             for idx_0, sl in enumerate(slides):
                 sl["index"] = idx_0 + 1
                 is_last = (idx_0 == tot - 1)
                 if tot == 1:
                     sl["layout"] = "magazine_cover"
                     sl["is_ending"] = True
-                    if photo_slots:
-                        ph = photo_slots[0]
-                        outlet = ph.get("outlet") or lead_outlet
-                        sl["visual_mode"] = "press_photo"
-                        sl["image_path"] = ph["local_photo_path"]
-                        sl["photo_outlet"] = outlet
-                        sl["photo_credit"] = f"사진 {outlet}"
-                        sl["photo_url"] = ph.get("image_url", "")
-                        sl["photo_source_url"] = ph.get("url", "")
-                        sl["original_filename"] = ph.get("original_filename", "")
-                        sl["image_license"] = f"Press photo editorial use — credit: {outlet}"
+                    if best_cover_ph:
+                        _apply_photo(sl, best_cover_ph)
+                        used_photo_ids.add(sl["photo_id"])
                     else:
                         sl["visual_mode"] = "typo_data_card"
                 elif is_last:
-                    # 엔딩 카드는 표지 배경의 블러 실루엣을 사용 (고유 사진 추가 소모/중복 없음, 표지 출처 동일 표기)
+                    # 엔딩 카드는 cover_score 최고점 깨끗한 단일 컷의 45% 반투명 실루엣을 배경으로 사용
                     sl["layout"] = "magazine_ending"
                     sl["is_ending"] = True
-                    if photo_slots:
-                        ph0 = photo_slots[0]
-                        outlet0 = ph0.get("outlet") or lead_outlet
-                        sl["visual_mode"] = "press_photo"
-                        sl["image_path"] = ph0["local_photo_path"]
-                        sl["photo_outlet"] = outlet0
-                        sl["photo_credit"] = f"사진 {outlet0}"
-                        sl["photo_url"] = ph0.get("image_url", "")
-                        sl["photo_source_url"] = ph0.get("url", "")
-                        sl["original_filename"] = ph0.get("original_filename", "")
-                        sl["image_license"] = f"Press photo editorial use — credit: {outlet0}"
+                    if best_cover_ph:
+                        _apply_photo(sl, best_cover_ph)
                     else:
                         sl["visual_mode"] = "typo_data_card"
                 else:
                     if idx_0 == 0:
                         sl["layout"] = "magazine_cover"
                         sl.setdefault("badge", cat_ko)
+                        req_pid = str(sl.get("photo_id") or "").strip()
+                        chosen = photo_by_id.get(req_pid)
+                        if not chosen or int(chosen.get("cover_score", 0)) < 8 or req_pid in used_photo_ids:
+                            chosen = best_cover_ph
                     else:
                         sl["layout"] = "magazine_body"
                         sl["number"] = f"{idx_0:02d}"
+                        req_pid = str(sl.get("photo_id") or "").strip()
+                        chosen = photo_by_id.get(req_pid)
+                        if not chosen or chosen.get("photo_id", "") in used_photo_ids:
+                            chosen = next(
+                                (p for p in photo_slots if p.get("photo_id", "") not in used_photo_ids),
+                                None,
+                            )
                     sl["is_ending"] = False
-                    if idx_0 < len(photo_slots):
-                        ph = photo_slots[idx_0]
-                        outlet = ph.get("outlet") or lead_outlet
-                        sl["visual_mode"] = "press_photo"
-                        sl["image_path"] = ph["local_photo_path"]
-                        sl["photo_outlet"] = outlet
-                        sl["photo_credit"] = f"사진 {outlet}"
-                        sl["photo_url"] = ph.get("image_url", "")
-                        sl["photo_source_url"] = ph.get("url", "")
-                        sl["original_filename"] = ph.get("original_filename", "")
-                        sl["image_license"] = f"Press photo editorial use — credit: {outlet}"
+                    if chosen:
+                        _apply_photo(sl, chosen)
+                        used_photo_ids.add(sl["photo_id"])
                     else:
                         sl["visual_mode"] = "typo_data_card"
 
@@ -669,10 +848,16 @@ def build_bible(
                     sl["theme"] = "dark"
 
             ov = _overlap_pct(bible["source_excerpt"], bible)
-            print(f"  [press_photo 재집필 {attempt}차] 원문 5-gram 일치율: {ov:.1f}%")
-            if ov <= 20.0:
+            ed_issues = audit_editorial_quality(bible)
+            print(f"  [press_photo 재집필 {attempt}차] 원문 5-gram 일치율: {ov:.1f}% | 편집 검수 이슈: {len(ed_issues)}건")
+            if ov <= 20.0 and not ed_issues:
                 break
-            extra_warn = f"주의: 직전 원고의 원문 5-gram 일치율이 {ov:.1f}%였습니다. 모든 문장을 완전히 다른 어휘로 새로 쓰세요."
+            warns = []
+            if ov > 20.0:
+                warns.append(f"원문 5-gram 일치율이 {ov:.1f}%였습니다. 완전히 다른 어휘로 새로 쓰세요.")
+            if ed_issues:
+                warns.append("편집국장 검수 실패 사유를 반드시 해결하세요: " + " / ".join(ed_issues))
+            extra_warn = "주의:\n- " + "\n- ".join(warns)
         return bible
 
     # 2단계: 백지 재집필 (최대 2회 — 5-gram 일치율 20% 초과 시 자동 재작성)

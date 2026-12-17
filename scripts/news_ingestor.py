@@ -569,7 +569,12 @@ def _is_bad_press_image_url(img_url: str) -> bool:
     if any(pat in low for pat in BAD_IMAGE_PATTERNS):
         return True
     # 기자 프로필, 배너, 광고, SNS 공유 버튼, 추적 픽셀 추가 차단
-    extra_bad = ("journalist", "reporter", "profile", "author", "avatar", "sns", "share", "btn_", "button", "banner", "pixel", "tracking", "adimg", "/ads/", "1x1", "blank.", "spacer")
+    extra_bad = (
+        "journalist", "reporter", "profile", "author", "avatar", "sns", "share",
+        "btn_", "button", "banner", "pixel", "tracking", "adimg", "/ads/", "/ad/",
+        "1x1", "blank.", "spacer", "/thumb/", "promotion", "promo_", "doubleclick",
+        "criteo", "taboola", "dable", "mobon", "related_", "hot_news", "card_thumb",
+    )
     if any(pat in low for pat in extra_bad):
         return True
     # 네이버 기본 뉴스 아이콘/로고 (mimgnews.pstatic.net/image/news/ogtag 등) 차단
@@ -656,15 +661,23 @@ def _extract_article_and_photo(url: str) -> dict:
             out["published_at"] = tag["content"].strip()[:10]
             break
 
-    # 보도사진 후보 추출: 엄격한 본문 컨테이너(#dic_area, #article-body 등) 우선 탐색 -> 관련기사/사이드바 이미지 혼입 차단
+    # 보도사진 후보 추출: 엄격한 본문 컨테이너(#dic_area, #article-body 등) 우선 탐색 -> 관련기사/사이드바 이미지 100% 차단
     cands = []
     strict_body_selectors = [
         "#dic_area",
+        "#newsct_article",
+        "#articles_detail",
+        ".detail_body",
+        "#article-view-content-div",
+        "#textBody",
         "#article-body",
         ".article-body",
         ".article_body",
         "#articeBody",
+        "#articleBody",
         ".news_cnt_detail_wrap",
+        ".art_txt",
+        ".article_txt",
         ".article-text",
         ".story-news",
         ".news_view",
@@ -672,12 +685,38 @@ def _extract_article_and_photo(url: str) -> dict:
         ".article_view",
         ".view_body",
     ]
-    exclude_ancestor_pat = re.compile(r"(related|recommend|popular|ranking|most|top-news|sidebar|aside|banner|footer|header|comment|share|sns|ad[-_])", re.I)
+    exclude_ancestor_pat = re.compile(
+        r"(related|rel[_-]|recommend|recommand|popular|ranking|most|top[-_]?news|"
+        r"sidebar|aside|banner|footer|header|comment|share|sns|ad[-_]|promotion|"
+        r"hot[-_]?news|issue[-_]?box|series|more[-_]?news|link[-_]?news|"
+        r"thumb[-_]?list|photo[-_]?list|gallery[-_]?list|best[-_]?news|widget|"
+        r"journalist|reporter|byline|profile|author|news[-_]?list|art[-_]?list|"
+        r"sub[-_]?news|pick[-_]?news|today[-_]?news|click[-_]?news)",
+        re.I,
+    )
+    exclude_img_attr_pat = re.compile(r"(related|recommend|banner|thumb|promo|ad[-_]|관련기사|추천|많이\s*본)", re.I)
+    cur_parsed = urllib.parse.urlparse(out["url"])
+    cur_path = cur_parsed.path.rstrip("/")
 
     def _is_in_excluded_box(el) -> bool:
+        img_cls = " ".join(el.get("class") or [])
+        img_id = el.get("id") or ""
+        img_alt = el.get("alt") or ""
+        if exclude_img_attr_pat.search(img_cls) or exclude_img_attr_pat.search(img_id) or exclude_img_attr_pat.search(img_alt):
+            return True
         for p in el.parents:
             if p.name in ("aside", "nav", "footer", "header"):
                 return True
+            if p.name == "a":
+                href = (p.get("href") or "").strip()
+                if href and not href.startswith("#") and not href.startswith("javascript"):
+                    joined = urllib.parse.urljoin(out["url"], href)
+                    jp = urllib.parse.urlparse(joined)
+                    # 다른 기사/외부 페이지로 연결되는 링크 내부 이미지는 관련기사/광고 썸네일로 간주해 차단
+                    if jp.netloc == cur_parsed.netloc and jp.path.rstrip("/") != cur_path and re.search(r"(article|news|view|read|entertain|sports)", jp.path, re.I):
+                        return True
+                    if jp.netloc != cur_parsed.netloc and not re.search(r"\.(?:jpe?g|png|webp)(?:\?|$)", jp.path, re.I):
+                        return True
             cls = " ".join(p.get("class") or [])
             pid = p.get("id") or ""
             if exclude_ancestor_pat.search(cls) or exclude_ancestor_pat.search(pid):
@@ -756,38 +795,40 @@ def _extract_article_and_photo(url: str) -> dict:
         except Exception:
             pass
 
-    for sc_tag in soup.find_all("script", attrs={"type": "application/ld+json"}):
-        raw_ld = (sc_tag.string or "").strip()
-        if not raw_ld:
-            continue
-        try:
-            ld_obj = json.loads(raw_ld)
-            items = ld_obj if isinstance(ld_obj, list) else [ld_obj]
-            for it in items:
-                if not isinstance(it, dict):
-                    continue
-                img_field = it.get("image")
-                if isinstance(img_field, str):
-                    _add_candidate(img_field)
-                elif isinstance(img_field, dict) and img_field.get("url"):
-                    _add_candidate(img_field["url"], img_field.get("caption") or "")
-                elif isinstance(img_field, list):
-                    for entry in img_field:
-                        if isinstance(entry, str):
-                            _add_candidate(entry)
-                        elif isinstance(entry, dict) and entry.get("url"):
-                            _add_candidate(entry["url"], entry.get("caption") or "")
-        except Exception:
-            pass
+    if not cands:
+        for sc_tag in soup.find_all("script", attrs={"type": "application/ld+json"}):
+            raw_ld = (sc_tag.string or "").strip()
+            if not raw_ld:
+                continue
+            try:
+                ld_obj = json.loads(raw_ld)
+                items = ld_obj if isinstance(ld_obj, list) else [ld_obj]
+                for it in items:
+                    if not isinstance(it, dict):
+                        continue
+                    img_field = it.get("image")
+                    if isinstance(img_field, str):
+                        _add_candidate(img_field)
+                    elif isinstance(img_field, dict) and img_field.get("url"):
+                        _add_candidate(img_field["url"], img_field.get("caption") or "")
+                    elif isinstance(img_field, list):
+                        for entry in img_field:
+                            if isinstance(entry, str):
+                                _add_candidate(entry)
+                            elif isinstance(entry, dict) and entry.get("url"):
+                                _add_candidate(entry["url"], entry.get("caption") or "")
+            except Exception:
+                pass
 
-    # og:image / twitter:image 후보 보조 추가 (중복 제거)
-    for meta_attr in [
-        {"property": "og:image"},
-        {"name": "twitter:image"},
-        {"property": "twitter:image"},
-    ]:
-        for t in soup.find_all("meta", attrs=meta_attr):
-            _add_candidate(t.get("content") or "")
+    # 본문 컨테이너에서 1장도 못 찾았을 때만 og:image / twitter:image 보조 사용
+    if not cands:
+        for meta_attr in [
+            {"property": "og:image"},
+            {"name": "twitter:image"},
+            {"property": "twitter:image"},
+        ]:
+            for t in soup.find_all("meta", attrs=meta_attr):
+                _add_candidate(t.get("content") or "")
     out["photo_candidates"] = cands
     out["photo_captions"] = photo_captions
 

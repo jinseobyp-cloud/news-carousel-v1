@@ -24,7 +24,7 @@ description: 인스타그램 4:5(1080×1350) 뉴스 카드뉴스 및 9:16 릴스
 >   - **① 세로 사진 또는 1인 단독 사진**: OpenCV 얼굴 인식으로 얼굴 X좌표를 가로 중심으로 맞추고 머리 위 여백을 확보해 `1080×1350` 풀블리드 배치.
 >   - **② 세로 인물 사진 2장 조합**: 좌우 2분할(`540×1350` 좌 + `540×1350` 우, 가운데 3px 흰색 세로선) 풀블리드 배치.
 >   - **③ 가로 16:9 2인·와이드 사진 2장 조합**: 상하 2단 분할(`1080×675` 상 + `1080×675` 하, 가운데 3px 흰색 가로선) 풀블리드 배치. (원본 자막이 있는 방송 캡처는 가급적 위쪽 칸에 배치해 하단 텍스트와 겹치지 않게 한다.)
->   - **엔딩 카드**: `4:5` 45% 반투명 실루엣 배경 + 중앙 흰색 배경 둥근 사각형 팔로우 배지(`[어두운 로고] 계정명 [파란 팔로우 버튼 + 커서]`).
+>   - **엔딩 카드**: `4:5` 45% 반투명 실루엣 배경 + 중앙 안쪽 투명 + 얇은 흰색 테두리(`transparent_outline`) 팔로우 배지(`[흰색 로고] 흰색 계정명 [파란 팔로우 버튼 + 흰색 커서]`).
 > - 예전 기본 레이아웃(`default`)이나 상하 분할(`editorial_split`)로 되돌아가는 fallback 분기는 비활성화한다.
 
 기존 `artwork-shorts-v6.2` 폴더와 완전히 독립되어 작동하는 **순수 파이썬(Pillow + fonttools + jsonschema)** 기반 뉴스 카드뉴스 제작 도구입니다.
@@ -71,7 +71,22 @@ description: 인스타그램 4:5(1080×1350) 뉴스 카드뉴스 및 9:16 릴스
 - 우측 상단 페이지 배지(`1/8`)는 인스타그램 UI와 겹치므로 무조건 꺼 둡니다(`show_page_badge: false`).
 - 우측 하단 스와이프 화살표(`→`)는 `1장 ~ (N-1)장`에만 넣고 마지막 `N장`에서는 자동으로 뺍니다.
 
-## 4. 저작권 3중 방어 & 12대 QA 게이트 (`pipeline.py`)
+## 4. 저작권 3중 방어 & 13대 QA 게이트 (`pipeline.py`) + 5단계 강제 파이프라인
+1. **본문 전용 크롤링 (`news_ingestor.py`)**: 언론사 기사 본문 컨테이너 내부의 이미지만 수집하고, 사이드바·많이 본 기사·하단 관련기사·다른 기사로 연결되는 링크(`<a>`) 내부 썸네일은 DOM/URL 단계에서 100% 차단한다.
+2. **Gemini Vision 사진 감별사 (`photo_auditor.py`)**: 모든 후보 사진을 OpenCV 경계선 검출(다단 합성이미지 자동 분리/탈락) + Gemini Vision 1장씩 판독(`is_relevant`, `is_collage`, `scene_desc`, `cover_score`, `duplicate_group`)으로 걸러 `photo_manifest.json`을 생성하고, 탈락 사진은 `rejected_photos/`로 격리한다.
+3. **사진 우선 스토리보드 매칭 (`news_bible_builder.py`)**: `photo_manifest.json`의 `scene_desc`를 입력으로 받아 각 장의 글이 배정된 사진(`photo_id`)과 100% 일치하도록 작성한다. 표지 자격(`cover_score >= 8`) 사진이 0장이거나 검증 통과 고유 사진이 3장 미만이면 즉시 제작을 중단한다.
+4. **1사진 1사용 코드 강제 잠금 (`card_renderer.py`, `pipeline.py` Gate 13)**: `used_photo_ids`로 한 번 사용된 사진의 재사용·억지 2단 짝맞추기를 예외(Error)로 차단한다.
+5. **엔딩 카드 투명 테두리 배지 영구 고정 (`magazine_fullbleed_renderer.py`)**: `cover_score` 최고점 단일 컷 45% 실루엣 배경 + 엔딩 팔로우 배지는 반드시 **'안쪽 투명 + 얇은 흰색 테두리(2px) + 흰색 로고(`channel_logo.png`)·흰색 계정명'**(`transparent_outline`)으로 영구 고정한다.
+
+### 프로 매거진 에디터 4대 편집 원칙 (영구 강제)
+1. **필수 팩트·직접 인용구 추출 (`mandatory_facts` Fact Lock)**: 슬라이드 집필 전 기사 원문에서 ① 핵심 사건과 원인, ② 결정적 디테일·물증, ③ 당사자 직접 인용구(`"..."`), ④ 핵심 시점·수치를 먼저 추출해 잠근다.
+2. **사진 묘사 절대 금지 (`Zero Alt-Text Rule`) & 2번 카드 즉시 회수 (`Hook-Payoff`)**: `scene_desc`는 사진 매칭 참고용일 뿐 본문·소제목에 옷차림·자세·표정·옆모습 등 시각 묘사 문장을 절대 쓰지 않으며, 1번 표지 질문의 핵심 정답을 반드시 2번 카드에서 즉시 밝힌다.
+3. **뉴스 물증 사진 우선권 (`evidence_score >= 8`)**: 사건의 결정적 물증(예: 이마 반창고, 현장 증거)을 직접 보여주는 사진은 본문 카드에 최우선 배정한다.
+4. **편집국장 최종 팩트 검수 게이트 (`Gate 14`)**: 필수 팩트/인용구 누락, 2번 카드 떡밥 회수 실패, Alt-Text 금지 표현 발견 시 렌더링을 차단하고 원고를 자동 재작성한다.
+5. **배치 모음판 중복 제거 & 하단 원문 글씨 오염 차단 (`photo_auditor.py`)**: 통과 사진 전체를 Contact Sheet 모음판으로 묶어 Gemini Vision 배치 비교를 한 번 더 수행하고, 동일 원본 컷·크롭 변형은 그룹당 깨끗한(`has_bottom_text=false`) 1장만 남긴다. 하단 35%에 SNS/방송 자막이 남은 컷은 상단 클린 크롭 또는 탈락시켜 본문과 글씨 겹침을 원천 차단한다.
+6. **단일 이슈 황금 5~6장 압축 원칙 (`news_bible_builder.py`)**: 단일 이슈는 표지 1 + 본문 3~4 + 엔딩 1 = 총 5~6장으로 고밀도 편집하며, 같은 소주제 반복 서술 및 주제와 무관한 과거 곁가지(TMI) 삽입을 금지한다.
+
+### 기존 12대 + 13번 QA 게이트 목록
 1. JSON 스키마 규격 검사 (`news_bible.schema.json`)
 2. 6대 카테고리 유효성 검사
 3. 3대 비주얼 모드 유효성 검사
@@ -130,15 +145,15 @@ python scripts/pipeline.py run --category <분야> --input-url "기사URL" --the
 - **공식 브랜드 채널 로고 규칙 (`local_profile/profile.json` & `local_profile/channel_logo.png`)**:
   - 각 PC의 `local_profile/profile.json`에서 `channel_handle`, `brand_label`, `channel_name_ko`를 읽어오며, 로고 이미지는 `local_profile/channel_logo.png`(밝은 라인)와 `local_profile/channel_logo_dark.png`(어두운 라인)를 사용한다. (`local_profile/`이 없으면 `local_profile.example/profile.example.json` 기본값으로 안전하게 동작한다.)
   - **공식 기본 로고 이미지 (속이 투명한 라인 로고 영구 고정)**: 원 안쪽 배경도 모두 투명(`alpha=0`)으로 비워 둥근 링과 심볼 선만 남긴 2종 PNG를 사용한다.
-    - `local_profile/channel_logo.png`: 흰색 테두리 링 + 흰색 심볼 선(내·외부 완전 투명) → 어두운 사진 배경 상단·하단 중앙 등 기본 사용.
-    - `local_profile/channel_logo_dark.png`: 짙은 검은색(`#18181F`) 테두리 링 + 심볼 선(내·외부 완전 투명) → 엔딩 카드의 작은 흰색 사각형 팔로우 배지 내부 전용.
+    - `local_profile/channel_logo.png`: 흰색 테두리 링 + 흰색 심볼 선(내·외부 완전 투명) → 어두운 사진 배경 상단·하단 중앙 및 엔딩 카드 투명 테두리 팔로우 배지 내부 기본 사용.
+    - `local_profile/channel_logo_dark.png`: 짙은 검은색(`#18181F`) 테두리 링 + 심볼 선(내·외부 완전 투명) → 밝은 배경 예외 사용 전용.
   - **코드 재생성 금지**: `channel_config.json`의 `logo_style`은 `"custom_image"`로 고정하며, `scripts/logo_generator.py`는 `local_profile/`에 공식 이미지가 존재할 때 절대 코드로 새로 그려 덮어쓰지 않는다.
   - **배치 위치**: 모든 카드뉴스 테마(`magazine_fullbleed`, `editorial_split`, 기본 `card_renderer.py`)의 표지·엔딩·본문 **하단 중앙 심볼 자리**에만 `local_profile/channel_logo.png`를 합성한다. (사진 카드 좌측 상단에는 로고를 표시하지 않는다.) 미리보기 HTML(`preview.html`) 상단 헤더에도 동일 로고를 표시한다.
 - **레이아웃 구성 (1080×1350, 1~9장 가변 지원)**:
   - **공통**: 전체 화면 풀블리드 배경 + 하단(`y: 55% ~ 100%`) 부드러운 검은색 선형 그라데이션. 비교 이미지 2장이 들어오면(`image_paths` 또는 `image_path_2`) 좌우 50:50 세로 분할 콜라주로 자동 배치.
   - **표지(`magazine_cover`, 1장)**: 우측 상단 출처 표기(좌측 상단 로고 없음) + 하단 왼쪽(`x: 70px`) `Pretendard ExtraBold` 2줄 흰색 제목(흰색 박스 워드마크 미사용) + 하단(`y: 1265px`) `[brand_label] ····· [원형 로고] ····· [소문자 카테고리]` 대칭 바.
   - **본문(`magazine_body`, 중간 장)**: 우측 상단(`x: 1020px, y: 45px`) `©출처명` + 하단 왼쪽(`x: 75px`) `Pretendard Bold(44px)` 제목과 같은 줄 오른쪽 `Pretendard SemiBold(26px)` 날짜/핵심 수치 + 아래 `Pretendard Light(30px)` 3줄 본문(`#EAEAEF`, 줄간격 1.48) + 하단 정중앙(`x: 540px, y: 1295px`) 미니 반투명 심볼.
-  - **엔딩(`magazine_ending`, 마지막 장)**: 표지 배경에 약한 가우시안 블러(`radius=4`) + 약 `45%` 어두운 오버레이(`rgba(0,0,0,0.45)`)만 적용한 **반투명 실루엣 배경** + 상단 2줄 문구(`새로운 소식` / `'채널명'과 함께 만나보세요.`) + **중앙 하얀 테두리 투명 팔로우 박스**(`540×104px`, 모서리 반지름 `14px`, 투명 바탕 + 흰색 테두리 `2px` / 좌측 `channel_logo.png` `58×58px` + 중앙 `[brand_label]` `30px` Bold `#FFFFFF` + 우측 `#4A6CF7` 파란 버튼 `122×52px` `radius 11px` `팔로우` `30px` Bold + 마우스 커서 아이콘) + `- 실시간 소식 받아보기 -` + 출처 요약 + 하단 중앙 반투명(`65%`) 속이 투명한 흰색 라인 심볼(`y: 1230px`). 흰색 박스 워드마크는 사용하지 않는다.
+  - **엔딩(`magazine_ending`, 마지막 장)**: 표지 또는 `cover_score` 최고점의 깨끗한 단일 인물 컷(검은 띠·합성 금지)에 약한 가우시안 블러(`radius=4`) + 약 `45%` 어두운 오버레이(`rgba(0,0,0,0.45)`)만 적용한 **반투명 실루엣 배경** + 상단 2줄 문구(`새로운 소식` / `'채널명'과 함께 만나보세요.`) + **엔딩 팔로우 배지는 반드시 '안쪽 투명 + 얇은 흰색 테두리 + 흰색 로고·흰색 계정명'(`transparent_outline`)으로 영구 고정**(`540×104px`, 모서리 반지름 `14px`, 투명 바탕 + 흰색 테두리 `2px` / 좌측 `channel_logo.png` `58×58px` + 중앙 `[brand_label]` `30px` Bold `#FFFFFF` + 우측 `#4A6CF7` 파란 버튼 `122×52px` `radius 11px` `팔로우` `30px` Bold + 흰색 마우스 커서 아이콘) + `- 실시간 소식 받아보기 -` + 출처 요약 + 하단 중앙 반투명(`65%`) 속이 투명한 흰색 라인 심볼(`y: 1230px`). 흰색 채움 박스 워드마크는 사용하지 않는다.
 - **실행 예시**:
 ```powershell
 python scripts/pipeline.py run --category economy --input-url "기사URL" --theme magazine_fullbleed --cards 5 --lang ko

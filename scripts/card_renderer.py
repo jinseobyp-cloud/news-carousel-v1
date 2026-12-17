@@ -536,7 +536,33 @@ def main():
     import datetime
     from exif_utils import slide_datetime
     base_dt = datetime.datetime.now().replace(microsecond=0)
+    used_photo_ids = set()
+    used_img_paths = set()
     for idx, sl in enumerate(slides, 1):
+        is_ending = (total >= 2 and idx == total)
+        if not is_ending:
+            pid = str(sl.get("photo_id") or "").strip()
+            if pid:
+                if pid in used_photo_ids:
+                    raise RuntimeError(
+                        f"[1사진 1사용 위반] 슬라이드 {idx}번이 이미 사용된 photo_id('{pid}')를 재사용하려 했습니다."
+                    )
+                used_photo_ids.add(pid)
+            slide_imgs = []
+            if isinstance(sl.get("image_paths"), list) and sl["image_paths"]:
+                slide_imgs.extend(str(p) for p in sl["image_paths"] if p)
+            else:
+                if sl.get("image_path"):
+                    slide_imgs.append(str(sl["image_path"]))
+                if sl.get("image_path_2"):
+                    slide_imgs.append(str(sl["image_path_2"]))
+            for sp in slide_imgs:
+                norm_p = str(Path(sp).resolve()) if Path(sp).exists() else sp
+                if norm_p in used_img_paths:
+                    raise RuntimeError(
+                        f"[1사진 1사용 위반] 슬라이드 {idx}번이 이미 사용된 이미지('{Path(sp).name}')를 재사용하려 했습니다."
+                    )
+                used_img_paths.add(norm_p)
         img = mg_mod.render_magazine_fullbleed_slide(sl, bible, total, bible_path.parent)
         out_p = out_dir / f"slide_{idx:02d}.jpg"
         dt = slide_datetime(base_dt, idx, step_seconds=10)

@@ -134,9 +134,14 @@ def _load_slide_background_with_mode(
             paths_raw.append(str(slide["image_path_2"]))
 
     resolved: List[Path] = []
+    seen_resolved: set = set()
     for rp in paths_raw:
         found = _resolve_img_path(rp, base_dir)
         if found:
+            key = str(found.resolve())
+            if key in seen_resolved:
+                raise RuntimeError(f"[1사진 1사용 위반] 동일 슬라이드 내에 중복 이미지('{found.name}')를 배치할 수 없습니다.")
+            seen_resolved.add(key)
             resolved.append(found)
 
     if len(resolved) >= 2:
@@ -572,10 +577,14 @@ def _render_ending(
     card_w: int = CARD_W,
     card_h: int = CARD_H,
 ) -> Image.Image:
-    """마지막 장: 45% 반투명 실루엣 배경 + 중앙 하얀 테두리 투명 팔로우 박스 엔딩 카드."""
-    # 1. 표지(1장) 배경 사진에 약한 가우시안 블러(radius=4) + 약 45% 어두운 오버레이만 적용
-    cover_slide = next((s for s in bible.get("slides", []) if s.get("index") == 1), None)
-    bg_source = cover_slide if (cover_slide and not slide.get("image_path") and not slide.get("image_paths")) else slide
+    """마지막 장: 45% 반투명 실루엣 배경 + 중앙 안쪽 투명 + 2px 흰색 테두리 팔로우 배지(transparent_outline) 엔딩 카드."""
+    # 1. cover_score 최고점 깨끗한 단일 인물 컷(ending_bg_path 우선, 없으면 1장 표지) 배경에 블러(radius=4) + 45% 어두운 오버레이
+    ending_bg_path = str(bible.get("ending_bg_path") or "").strip()
+    if ending_bg_path:
+        bg_source = {"image_path": ending_bg_path}
+    else:
+        cover_slide = next((s for s in bible.get("slides", []) if s.get("index") == 1), None)
+        bg_source = cover_slide if (cover_slide and not slide.get("image_path") and not slide.get("image_paths")) else slide
     bg, _, _ = _load_slide_background_with_mode(
         bg_source, base_dir, fallback_idx=0, force_cover_only=True, card_w=card_w, card_h=card_h
     )
@@ -610,7 +619,7 @@ def _render_ending(
     lw2 = draw.textlength(brand_ko_line, font=f_main)
     _draw_shadow_text(canvas, ((CARD_W - lw2) / 2, main_y), brand_ko_line, f_main, WHITE, shadow_offset=(0, 3), shadow_blur=10, shadow_alpha=135)
 
-    # 3. 중앙 하얀 테두리 투명 팔로우 박스 (540x104px, 모서리 반지름 14px, 투명 바탕 + 흰색 테두리)
+    # 3. 중앙 투명 테두리 팔로우 배지 영구 고정 (transparent_outline: 540x104px, radius 14px, 투명 바탕 + 2px 흰색 테두리)
     rect_w, rect_h = 540, 104
     rect_x = (CARD_W - rect_w) // 2
     rect_y = 578
@@ -630,7 +639,7 @@ def _render_ending(
     canvas.alpha_composite(box_layer)
     draw = ImageDraw.Draw(canvas)
 
-    # 왼쪽: 속이 투명한 흰색 라인 로고 channel_logo.png (58x58px)
+    # 왼쪽: 흰색 라인 로고 channel_logo.png (58x58px)
     logo_sz = 58
     logo_x = rect_x + 26
     logo_y = rect_y + (rect_h - logo_sz) // 2
@@ -651,7 +660,7 @@ def _render_ending(
     fh = fb[3] - fb[1]
     draw.text((btn_x + (btn_w - fw) / 2 - fb[0], btn_y + (btn_h - fh) / 2 - fb[1]), follow_txt, font=f_badge_bold, fill=(255, 255, 255, 255))
 
-    # 가운데: 채널 브랜드명 (흰색 #FFFFFF, Pretendard Bold 30px) — 투명 박스 위 선명한 가독성
+    # 가운데: 채널 브랜드명 (흰색 #FFFFFF, Pretendard Bold 30px)
     handle_txt = (
         prof.get("brand_label")
         or prof.get("channel_handle", "").lstrip("@")

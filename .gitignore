@@ -4,8 +4,11 @@
 # 개인 계정명·로고 (각 PC별로 따로 설정하며 GitHub에 올리지 않음)
 local_profile/
 
-# 임시 사진 폴더 (모든 하위 폴더 포함)
+# 완성본 및 임시 작업 폴더 (모든 하위 폴더 포함)
+완성본/
 temp_press_photos/
+rejected_photos/
+contact_sheet.jpg
 
 # 파이썬 캐시
 __pycache__/

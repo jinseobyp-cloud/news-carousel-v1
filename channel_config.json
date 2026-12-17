@@ -2,5 +2,6 @@
   "default_theme": "magazine_fullbleed",
   "default_photo_mode": "press_photo",
   "logo_style": "custom_image",
+  "ending_badge_style": "transparent_outline",
   "default_category_label": "news"
 }

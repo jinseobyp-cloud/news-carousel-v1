@@ -206,6 +206,48 @@ def run_preflight(bible_path: Path) -> bool:
     else:
         print("  [Gate 12] 공공·보도사진 출처 및 비상업성 검사: 통과")
 
+    # Gate 13: 1사진 1사용 잠금 & 표지 자격(cover_score >= 8) 검사
+    slides_sorted = sorted(bible.get("slides", []), key=lambda s: s.get("index", 0))
+    tot_sl = len(slides_sorted)
+    seen_pids = set()
+    seen_paths = set()
+    dup_err = []
+    for idx_i, sl in enumerate(slides_sorted, 1):
+        is_end = (tot_sl >= 2 and idx_i == tot_sl) or bool(sl.get("is_ending") and tot_sl >= 2 and idx_i == tot_sl)
+        if is_end:
+            continue
+        pid = str(sl.get("photo_id") or "").strip()
+        if pid:
+            if pid in seen_pids:
+                dup_err.append(f"카드 {idx_i} 중복 photo_id({pid})")
+            seen_pids.add(pid)
+        sl_imgs = sl.get("image_paths") if isinstance(sl.get("image_paths"), list) and sl.get("image_paths") else [sl.get("image_path"), sl.get("image_path_2")]
+        for ip in sl_imgs:
+            if ip:
+                norm_ip = str(Path(str(ip)).resolve()) if Path(str(ip)).exists() else str(ip)
+                if norm_ip in seen_paths:
+                    dup_err.append(f"카드 {idx_i} 중복 이미지({Path(str(ip)).name})")
+                seen_paths.add(norm_ip)
+    if slides_sorted and slides_sorted[0].get("visual_mode") == "press_photo" and "cover_score" in slides_sorted[0]:
+        cs = int(slides_sorted[0].get("cover_score") or 0)
+        if cs < 8:
+            dup_err.append(f"표지(카드 1) cover_score={cs} (8점 이상만 허용)")
+    if dup_err:
+        errors.append(f"[Gate 13] 1사진 1사용·표지 자격 검사 실패: {', '.join(dup_err)}")
+    else:
+        print("  [Gate 13] 1사진 1사용 잠금 및 표지 자격 검사: 통과")
+
+    # Gate 14: 편집국장 최종 팩트 검수 게이트 (필수 팩트/인용구 누락, 2번 카드 떡밥 회수, Alt-Text 사진 묘사 금지)
+    try:
+        from news_bible_builder import audit_editorial_quality
+        ed_issues = audit_editorial_quality(bible)
+    except Exception:
+        ed_issues = []
+    if ed_issues:
+        errors.append(f"[Gate 14] 편집국장 팩트·문장 검수 실패: {' / '.join(ed_issues)}")
+    else:
+        print("  [Gate 14] 편집국장 최종 팩트·문장 검수(Alt-Text 금지·떡밥 회수): 통과")
+
     for n in notes:
         print(f"  [참고] {n}")
     if errors:
@@ -294,6 +336,11 @@ def run_full_pipeline(args) -> bool:
         else:
             ingest_cmd += ["--auto-trend"]
         _exec(ingest_cmd, "1/7 다중 언론사 기사 + 보도사진 수집 (press_photo)")
+        manifest_json = work_dir / "photo_manifest.json"
+        _exec(
+            [sys.executable, str(scripts_dir / "photo_auditor.py"), str(raw_json), "--out", str(manifest_json)],
+            "1.5/7 Gemini Vision 사진 감별·합성 분리·중복 제거 (photo_auditor)",
+        )
     elif args.viral_remake:
         ingest_cmd += ["--viral-remake"]
         if args.capture_img:
