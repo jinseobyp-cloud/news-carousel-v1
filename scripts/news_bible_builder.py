@@ -233,7 +233,7 @@ def _enforce_magazine_structure(bible: dict, cards: int, default_handle: str = "
     render_cfg["style_preset"] = theme_name
     render_cfg["show_page_badge"] = False
     render_cfg.setdefault("bottom_scrim", True)
-    render_cfg.setdefault("output_root", r"E:\인스타 카드뉴스\완성본")
+    render_cfg.setdefault("output_root", r"E:\인스타 카드뉴스\완성본" if os.name == "nt" else str(Path(__file__).resolve().parent.parent / "완성본"))
     render_cfg["channel_handle"] = default_handle
     render_cfg["brand_label"] = default_brand
 
@@ -931,16 +931,25 @@ def build_bible(
                         sl["is_ending"] = False
                         if not sl.get("editorial_label"):
                             sl["editorial_label"] = f"{idx_0:02d} · STORY"
+                        remaining_photos = sum(
+                            1 for p in photo_slots
+                            if p.get("photo_id", "") not in used_photo_ids
+                            and not (p.get("is_supporting_only") and sup_only_used >= max_sup_only)
+                        )
+                        remaining_body_slides = max(1, (cards - 1) - idx_0)
+                        can_use_split = remaining_photos > remaining_body_slides
+
                         req_pids = sl.get("photo_ids") if isinstance(sl.get("photo_ids"), list) else []
                         valid_pair = []
-                        for rp in req_pids:
-                            rp_s = str(rp).strip()
-                            cand = photo_by_id.get(rp_s)
-                            if not cand or rp_s in used_photo_ids or rp_s in [v.get("photo_id") for v in valid_pair]:
-                                continue
-                            if cand.get("is_supporting_only") and sup_only_used >= max_sup_only:
-                                continue
-                            valid_pair.append(cand)
+                        if can_use_split:
+                            for rp in req_pids:
+                                rp_s = str(rp).strip()
+                                cand = photo_by_id.get(rp_s)
+                                if not cand or rp_s in used_photo_ids or rp_s in [v.get("photo_id") for v in valid_pair]:
+                                    continue
+                                if cand.get("is_supporting_only") and sup_only_used >= max_sup_only:
+                                    continue
+                                valid_pair.append(cand)
                         if len(valid_pair) >= 2:
                             p1, p2 = valid_pair[0], valid_pair[1]
                             # 좌우 2분할(split_h) 안쪽 시선 법칙(Inward Gaze Rule): 왼쪽=right/front, 오른쪽=left/front (좌우 반전 금지, 위치만 스왑)
@@ -980,8 +989,8 @@ def build_bible(
                                     ),
                                     None,
                                 )
-                            if chosen and not chosen.get("can_fullbleed_4x5", True):
-                                # 1.8x 초과 확대가 필요한 가로 컷은 다른 미사용 가로 컷과 split_v로 자동 페어링
+                            if chosen and can_use_split and not chosen.get("can_fullbleed_4x5", True):
+                                # 여유 사진이 충분할 때만 1.8x 초과 확대가 필요한 가로 컷을 다른 미사용 가로 컷과 split_v로 페어링
                                 partner = next(
                                     (
                                         p for p in photo_slots
@@ -1017,6 +1026,26 @@ def build_bible(
                                     sup_only_used += 1
                             else:
                                 sl["visual_mode"] = "typo_data_card"
+
+            # press_photo 모드에서 사진이 없는 빈 단색 본문 카드(typo_data_card) 자동 제거 및 총 장수 조정
+            filtered_slides = []
+            for sl in bible.get("slides", []):
+                is_end = bool(sl.get("is_ending")) or sl.get("layout") == "magazine_ending"
+                if not is_end and (sl.get("visual_mode") == "typo_data_card" or (not sl.get("image_path") and not sl.get("image_paths"))):
+                    continue
+                filtered_slides.append(sl)
+            if len(filtered_slides) != len(bible.get("slides", [])):
+                body_num = 1
+                for new_idx, sl in enumerate(filtered_slides, 1):
+                    sl["index"] = new_idx
+                    if sl.get("layout") == "magazine_body":
+                        sl["number"] = f"{body_num:02d}"
+                        lbl = str(sl.get("editorial_label") or "")
+                        if "·" in lbl:
+                            sl["editorial_label"] = f"{body_num:02d} · {lbl.split('·', 1)[1].strip()}"
+                        body_num += 1
+                bible["slides"] = filtered_slides
+                cards = len(filtered_slides)
 
             # press_photo 모드도 최종적으로 단일 기본 테마(magazine_fullbleed) + 표지/본문/엔딩 구조 강제
             _enforce_magazine_structure(bible, cards=cards)

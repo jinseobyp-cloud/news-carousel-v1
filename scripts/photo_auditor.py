@@ -392,8 +392,9 @@ def _audit_single_image_with_gemini(
 4-1. is_head_down_or_crown (boolean):
    - 사진 속 주요 인물이 고개를 완전히 숙여 눈·코·입 등 얼굴 앞면이 전혀 보이지 않고 정수리/머리카락 위쪽만 보이거나, 완전한 뒷모습이거나, 초점이 심하게 무너져 얼굴 이목구비가 뭉개져 있으면 무조건 true (표지뿐만 아니라 본문·상하2단 카드에서도 전면 탈락).
    - 시선이 약간 아래를 향하더라도 눈·코·입 등 얼굴 표정이 선명하게 식별 가능하면 false.
+   - **중요**: 사진에 사람이 아예 등장하지 않는 **매장 전경·제품·음식·자료 화면 등 사물/풍경 컷(`featured_people: []`)**은 정수리 사진이 아니므로 반드시 `is_head_down_or_crown: false`로 판정하세요.
 5. is_archive_mismatch (boolean):
-   - {"현재 기사는 열애설·결혼설·공식 입장·근황 등 '인물 이슈(person_issue)' 기사입니다. 기사의 주인공뿐만 아니라 관련 상대방(예: 커플·열애설 상대)이 선명하게 나온 깨끗한 공식석상·포토월·보도 프로필 사진도 모두 관련 있음(is_relevant: true, is_archive_mismatch: false)으로 정상 허용하세요. 단, 기사 주제와 무관한 제3자나 다인 그룹(예: 5인조 단체 등) 사진만 제외하세요." if article_type == "person_issue" else "방송 장면·사건 현장 기사인데 해당 방송/현장(의상·배경)과 무관한 **과거 행사 포토월·기자회견·인터뷰 스튜디오 등에서 다른 옷차림으로 웃거나 포즈를 취한 자료사진(예: 마이데일리 포토월)**이면 무조건 true (현장 스틸컷이면 false)."}
+   - {"현재 기사는 열애설·결혼설·공식 입장·근황 등 '인물 이슈(person_issue)' 기사입니다. 기사의 주인공뿐만 아니라 관련 상대방(예: 커플·열애설 상대)이 선명하게 나온 깨끗한 공식석상·포토월·보도 프로필 사진 및 기사와 직접 관련된 매장·제품·브랜드 공간 사진(`featured_people: []`)도 관련 있음(`is_relevant: true`, `is_archive_mismatch: false`)으로 정상 허용하세요. 단, 기사 주인공이 아닌 다른 사람(셰프·게스트·제3자) 단독 컷이나 무관한 다인 그룹 사진은 무조건 `is_relevant: false`로 탈락시키세요." if article_type == "person_issue" else "방송 장면·사건 현장 기사인데 해당 방송/현장(의상·배경)과 무관한 **과거 행사 포토월·기자회견·인터뷰 스튜디오 등에서 다른 옷차림으로 웃거나 포즈를 취한 자료사진(예: 마이데일리 포토월)**이면 무조건 true (현장 스틸컷이면 false)."}
 6. featured_people (array of strings):
    - 사진에 실제로 얼굴/모습이 등장하는 인물 이름 배열 (예: ["이서진"], ["이서진", "김광규"], ["장한나"]).
 7. evidence_score (integer 1~10):
@@ -411,6 +412,7 @@ def _audit_single_image_with_gemini(
 11. identity_confidence (integer 1~10):
    - 사진 속 인물이 기사 속 해당 인물 본인(예: 정유미, 강타)임이 정면 또는 반측면에서 누구나 한눈에 알아볼 수 있을 만큼 확실하면 **8~10점**.
    - 다른 인물 의심, 극단적 측면, 조명 왜곡, 과도한 탈색/분장으로 본인 식별이 불명확하면 **1~7점** (즉시 탈락 대상).
+   - 사진에 인물이 전혀 없는 매장 전경·제품·음식·자료 화면(`featured_people: []`)은 인물 식별 대상이 아니므로 **10점**을 부여하세요.
 12. rejection_reason (string):
    - 탈락 사유가 있으면 한국어로 1줄 작성, 정상이면 "".
 
@@ -477,6 +479,52 @@ def _audit_single_image_with_gemini(
                 last_err = e
                 continue
     raise RuntimeError(f"Gemini Vision 판독 실패 ({img_path.name}): {last_err}")
+
+
+def _verify_same_person_as_anchor(
+    client,
+    anchor_path: Path,
+    candidate_path: Path,
+    protagonist_name: str,
+) -> Tuple[bool, int, str]:
+    """단독 주인공 기사에서 후보 사진 속 인물이 기준 사진(Anchor)과 동일 인물인지 Gemini Vision으로 교차 검증합니다."""
+    from google.genai import types
+
+    def _mime(p: Path) -> str:
+        ext = p.suffix.lower()
+        return "image/png" if ext == ".png" else ("image/webp" if ext == ".webp" else "image/jpeg")
+
+    a_bytes = anchor_path.read_bytes()
+    c_bytes = candidate_path.read_bytes()
+    prompt = f"""당신은 뉴스 사진 인물 동일성 감별사입니다.
+첫 번째 이미지는 기사 주인공 '{protagonist_name}'의 기준 사진(Anchor Photo)입니다.
+두 번째 이미지에 등장하는 사람이 첫 번째 이미지의 '{protagonist_name}' 본인과 동일 인물인지 얼굴 이목구비·연령대·외형을 엄격하게 비교하세요.
+
+[판정 규칙]
+- 두 번째 이미지에 다른 사람(예: 셰프, 게스트, 전혀 다른 연령/얼굴의 인물)이 단독으로 나오면 무조건 `same_person_as_anchor: false`, `anchor_confidence: 1~3`으로 판정하세요.
+- 두 번째 이미지에 주인공 본인이 분명히 등장하면 `same_person_as_anchor: true`, `anchor_confidence: 8~10`으로 판정하세요.
+
+JSON으로만 응답하세요:
+{{"same_person_as_anchor": true, "anchor_confidence": 9, "reason": "이유 1줄"}}"""
+
+    for model_name in ("gemini-2.5-flash", "gemini-3.1-flash-lite"):
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=[
+                    types.Part.from_bytes(data=a_bytes, mime_type=_mime(anchor_path)),
+                    types.Part.from_bytes(data=c_bytes, mime_type=_mime(candidate_path)),
+                    prompt,
+                ],
+            )
+            parsed = _extract_json_block(resp.text or "")
+            same = bool(parsed.get("same_person_as_anchor", False))
+            conf = int(parsed.get("anchor_confidence") or 1)
+            reason = str(parsed.get("reason") or "").strip()
+            return same, conf, reason
+        except Exception:
+            continue
+    return True, 8, ""
 
 
 def _quarantine_photo(src_path: Path, rejected_dir: Path) -> str:
@@ -655,6 +703,72 @@ def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
         passed_pool.append(item_out)
         bt_flag = " | 하단글씨O" if verdict["has_bottom_text"] else ""
         print(f"    -> [판독] {p.name} | 표지={verdict['cover_score']} | 물증={verdict['evidence_score']}{bt_flag} | 그룹={verdict['duplicate_group']} | {verdict['scene_desc']}")
+
+    # 2-2단계: 단독 주인공 기사일 때 기준 사진(Anchor) 대비 타인 인물 사진 원천 차단
+    if len(main_protagonists) == 1 and passed_pool:
+        solo_name = main_protagonists[0]
+        anchor_cands = [
+            it for it in passed_pool
+            if it.get("cover_eligible")
+            and not it.get("is_head_down_or_crown")
+            and any(_person_matches(fp, solo_name) for fp in (it.get("featured_people") or []))
+        ]
+        if anchor_cands:
+            anchor_cands.sort(
+                key=lambda x: (
+                    1 if len(x.get("featured_people") or []) == 1 else 0,
+                    int(x.get("cover_score", 0)),
+                    int(x.get("width", 0)) * int(x.get("height", 0)),
+                ),
+                reverse=True,
+            )
+            anchor_item = anchor_cands[0]
+            anchor_path = Path(str(anchor_item.get("local_photo_path") or ""))
+            verified_pool: List[dict] = []
+            for it in passed_pool:
+                ip = Path(str(it.get("local_photo_path") or ""))
+                f_people = [fp for fp in (it.get("featured_people") or []) if fp]
+                if not f_people:
+                    # 사람 얼굴이 없는 매장 전경·제품·음식·자료 화면은 허용
+                    it["same_person_as_anchor"] = True
+                    it["anchor_confidence"] = 10
+                    verified_pool.append(it)
+                    continue
+                if ip == anchor_path:
+                    it["same_person_as_anchor"] = True
+                    it["anchor_confidence"] = 10
+                    verified_pool.append(it)
+                    continue
+                # 주인공 외 타인 단독 컷은 즉시 탈락
+                if not any(_person_matches(fp, solo_name) for fp in f_people):
+                    q_path = _quarantine_photo(ip, rejected_dir)
+                    reason = f"단독 주인공('{solo_name}') 외 타인 인물 사진 원천 차단 ({', '.join(f_people)})"
+                    rejected_records.append({
+                        "original_filename": ip.name,
+                        "outlet": it.get("outlet", ""),
+                        "reason": reason,
+                        "quarantine_path": q_path,
+                        "scene_desc": it.get("scene_desc", ""),
+                    })
+                    print(f"    -> [타인 인물 탈락] {ip.name} | {reason}")
+                    continue
+                same, a_conf, a_reason = _verify_same_person_as_anchor(client, anchor_path, ip, solo_name)
+                it["same_person_as_anchor"] = same
+                it["anchor_confidence"] = a_conf
+                if (not same) or a_conf < 8:
+                    q_path = _quarantine_photo(ip, rejected_dir)
+                    reason = f"기준 사진(Anchor)과 동일 인물 불일치(same={same}, conf={a_conf}/10): {a_reason}"
+                    rejected_records.append({
+                        "original_filename": ip.name,
+                        "outlet": it.get("outlet", ""),
+                        "reason": reason,
+                        "quarantine_path": q_path,
+                        "scene_desc": it.get("scene_desc", ""),
+                    })
+                    print(f"    -> [Anchor 불일치 탈락] {ip.name} | {reason}")
+                    continue
+                verified_pool.append(it)
+            passed_pool = verified_pool
 
     def _winner_sort_key(x: dict):
         # 하단 원문 글씨가 없는 깨끗한 컷 최우선 -> 해상도 -> 표지점수

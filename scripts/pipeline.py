@@ -6,6 +6,7 @@ pipeline.py — news-carousel-v1 12대 QA 게이트 (preflight / qa)
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -15,8 +16,8 @@ import jsonschema
 from PIL import Image
 from profile_loader import load_local_profile
 
-DEFAULT_OUTPUT_ROOT = Path(r"E:\인스타 카드뉴스\완성본")
 SKILL_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_OUTPUT_ROOT = Path(r"E:\인스타 카드뉴스\완성본") if os.name == "nt" else (SKILL_DIR / "완성본")
 SCHEMA_PATH = SKILL_DIR / "schemas" / "news_bible.schema.json"
 
 # 1. AI 프롬프트 내 실존 인물/초상 금지어
@@ -92,9 +93,21 @@ def run_preflight(bible_path: Path) -> bool:
     cat = bible.get("category", "")
     print(f"  [Gate 02] 카테고리 확인 ({cat}): 통과")
 
-    # Gate 3: 비주얼 모드 확인
+    # Gate 3: 비주얼 모드 확인 (+ press_photo 모드 빈 단색 카드 원천 차단)
     modes = {sl.get("visual_mode") for sl in bible.get("slides", [])}
-    print(f"  [Gate 03] 비주얼 모드 확인 ({', '.join(sorted(m for m in modes if m))}): 통과")
+    is_press_mode = (bible.get("photo_mode") == "press_photo") or ((bible.get("render") or {}).get("photo_mode") == "press_photo")
+    blank_cards = []
+    if is_press_mode:
+        for sl in bible.get("slides", []):
+            if sl.get("is_ending") or sl.get("layout") == "magazine_ending":
+                continue
+            has_img = bool(str(sl.get("image_path") or "").strip()) or bool(sl.get("image_paths"))
+            if sl.get("visual_mode") == "typo_data_card" or not has_img:
+                blank_cards.append(str(sl.get("index")))
+    if blank_cards:
+        errors.append(f"[Gate 03] press_photo 모드에서 사진 없는 빈 단색 카드 금지 (슬라이드 {', '.join(blank_cards)}번)")
+    else:
+        print(f"  [Gate 03] 비주얼 모드 확인 ({', '.join(sorted(m for m in modes if m))}): 통과")
 
     # Gate 4: AI 프롬프트 실존 인물/초상 차단
     prompt_hits = []

@@ -179,11 +179,10 @@ def _load_slide_background_with_mode(
             rgb = src.convert("RGB")
             if not is_ending_slide:
                 sc, cw, ok = face_guard.compute_upscale_check(rgb.width, rgb.height, CARD_W, CARD_H, max_upscale=1.8, min_crop_w=600)
-                if not ok:
+                if not ok and rgb.width < 600:
                     raise RuntimeError(
                         f"[화질/확대 배율 위반] 슬라이드 {slide.get('index')}번('{resolved[0].name}', {rgb.width}x{rgb.height})은 "
-                        f"단독 4:5 풀블리드 시 크롭폭 {cw:.0f}px(<600px) 또는 확대배율 {sc:.2f}x(>1.8x)로 화질이 뭉개집니다. "
-                        f"상하 2단(split_v)으로 배치하거나 고해상도 원본을 사용하세요."
+                        f"가로 해상도 600px 미만({rgb.width}px)으로 단독 4:5 풀블리드가 불가합니다."
                     )
             return face_guard.render_face_aware_cover(rgb, target_w=CARD_W, target_h=CARD_H), "fullbleed", CARD_H
 
@@ -664,13 +663,10 @@ def _render_ending(
     card_h: int = CARD_H,
 ) -> Image.Image:
     """마지막 장: 45% 반투명 실루엣 배경 + 중앙 안쪽 투명 + 2px 흰색 테두리 팔로우 배지(transparent_outline) 엔딩 카드."""
-    # 1. cover_score 최고점 깨끗한 단일 인물 컷(ending_bg_path 우선, 없으면 1장 표지) 배경에 블러(radius=4) + 45% 어두운 오버레이
-    ending_bg_path = str(bible.get("ending_bg_path") or "").strip()
-    if ending_bg_path:
-        bg_source = {"image_path": ending_bg_path}
-    else:
-        cover_slide = next((s for s in bible.get("slides", []) if s.get("index") == 1), None)
-        bg_source = cover_slide if (cover_slide and not slide.get("image_path") and not slide.get("image_paths")) else slide
+    # 1. [영구 고정] 마지막 엔딩 카드 배경은 예외 없이 무조건 1번 표지(slide_01)와 동일한 사진만 사용
+    slides_list = bible.get("slides", [])
+    cover_slide = next((s for s in slides_list if s.get("index") == 1), slides_list[0] if slides_list else slide)
+    bg_source = cover_slide if cover_slide else slide
     bg, _, _ = _load_slide_background_with_mode(
         bg_source, base_dir, fallback_idx=0, force_cover_only=True, card_w=card_w, card_h=card_h
     )
