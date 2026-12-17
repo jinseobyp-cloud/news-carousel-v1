@@ -610,7 +610,7 @@ def _render_ending(
     lw2 = draw.textlength(brand_ko_line, font=f_main)
     _draw_shadow_text(canvas, ((CARD_W - lw2) / 2, main_y), brand_ko_line, f_main, WHITE, shadow_offset=(0, 3), shadow_blur=10, shadow_alpha=135)
 
-    # 3. 중앙 흰색 배경으로 채워진 둥근 사각형 팔로우 배지 (540x104px, 모서리 반지름 14px, #FFFFFF + 은은한 그림자)
+    # 3. 중앙 하얀 테두리 투명 팔로우 박스 (540x104px, 모서리 반지름 14px, 투명 바탕 + 흰색 테두리)
     rect_w, rect_h = 540, 104
     rect_x = (CARD_W - rect_w) // 2
     rect_y = 578
@@ -618,22 +618,23 @@ def _render_ending(
 
     if canvas.mode != "RGBA":
         canvas = canvas.convert("RGBA")
-    sh_layer = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sh_layer)
-    sd.rounded_rectangle([rect_x, rect_y + 8, rect_x + rect_w, rect_y + rect_h + 8], radius=rect_r, fill=(0, 0, 0, 82))
-    sh_layer = sh_layer.filter(ImageFilter.GaussianBlur(radius=16))
-    canvas.alpha_composite(sh_layer)
-
+    box_layer = Image.new("RGBA", (CARD_W, CARD_H), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(box_layer)
+    bd.rounded_rectangle(
+        [rect_x, rect_y, rect_x + rect_w, rect_y + rect_h],
+        radius=rect_r,
+        fill=(0, 0, 0, 0),
+        outline=(255, 255, 255, 240),
+        width=2,
+    )
+    canvas.alpha_composite(box_layer)
     draw = ImageDraw.Draw(canvas)
-    draw.rounded_rectangle([rect_x, rect_y, rect_x + rect_w, rect_y + rect_h], radius=rect_r, fill=(255, 255, 255, 255))
 
-    # 왼쪽: 속이 투명한 검은 라인 로고 channel_logo_dark.png (58x58px)
-    dark_logo_path = get_profile_logo_path(dark=True)
-    logo_for_white = dark_logo_path if (dark_logo_path is not None and dark_logo_path.exists()) else mg_path
+    # 왼쪽: 속이 투명한 흰색 라인 로고 channel_logo.png (58x58px)
     logo_sz = 58
     logo_x = rect_x + 26
     logo_y = rect_y + (rect_h - logo_sz) // 2
-    _paste_logo_scaled(canvas, logo_for_white, target_h=logo_sz, pos=(logo_x, logo_y), opacity=1.0)
+    _paste_logo_scaled(canvas, mg_path, target_h=logo_sz, pos=(logo_x, logo_y), opacity=1.0)
 
     # 공통 폰트
     f_badge_bold = _load_pretendard("Bold", 30)
@@ -650,7 +651,7 @@ def _render_ending(
     fh = fb[3] - fb[1]
     draw.text((btn_x + (btn_w - fw) / 2 - fb[0], btn_y + (btn_h - fh) / 2 - fb[1]), follow_txt, font=f_badge_bold, fill=(255, 255, 255, 255))
 
-    # 가운데: 채널 브랜드명 (#18181F, Pretendard Bold 30px)
+    # 가운데: 채널 브랜드명 (흰색 #FFFFFF, Pretendard Bold 30px) — 투명 박스 위 선명한 가독성
     handle_txt = (
         prof.get("brand_label")
         or prof.get("channel_handle", "").lstrip("@")
@@ -663,7 +664,7 @@ def _render_ending(
     mid_right = btn_x - 14
     hx = mid_left + ((mid_right - mid_left) - hw) / 2 - hb[0]
     hy = rect_y + (rect_h - hh) / 2 - hb[1]
-    draw.text((hx, hy), handle_txt, font=f_badge_bold, fill=(24, 24, 31, 255))
+    _draw_shadow_text(canvas, (hx, hy), handle_txt, f_badge_bold, WHITE, shadow_offset=(0, 2), shadow_blur=4, shadow_alpha=110)
 
     # 버튼 오른쪽 아래 모서리에 작은 마우스 커서 화살표 아이콘
     _draw_cursor_arrow(canvas, btn_x + btn_w - 16, btn_y + btn_h - 11, size=32)
