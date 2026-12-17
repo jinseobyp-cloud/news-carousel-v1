@@ -80,6 +80,21 @@ OUTLET_DOMAIN_MAP = {
     "sportsseoul.com": "스포츠서울",
     "mhnse.com": "MHN스포츠",
     "spotvnews.co.kr": "스포티비뉴스",
+    "bntnews.co.kr": "bnt뉴스",
+    "slist.kr": "싱글리스트",
+    "newsen.com": "뉴스엔",
+    "heraldpop.com": "헤럴드POP",
+    "tenasia.hankyung.com": "텐아시아",
+    "tenasia.co.kr": "텐아시아",
+    "joynews24.com": "조이뉴스24",
+    "tvreport.co.kr": "TV리포트",
+    "celuvmedia.com": "셀럽미디어",
+    "stoo.com": "스포츠투데이",
+    "etoday.co.kr": "이투데이",
+    "enews.imbc.com": "iMBC연예",
+    "ent.sbs.co.kr": "SBS연예뉴스",
+    "m.entertain.naver.com": "네이버엔터",
+    "entertain.naver.com": "네이버엔터",
     "n.news.naver.com": "네이버뉴스",
     "m.sports.naver.com": "네이버스포츠",
     "sports.news.naver.com": "네이버스포츠",
@@ -548,18 +563,40 @@ def _search_other_outlets(client, topic: str, keywords: str, primary_url: str, m
         return []
 
 
+SNS_OUTLET_KO_MAP = {
+    "@topstarnews": "톱스타뉴스",
+    "topstarnews": "톱스타뉴스",
+    "@insight_co_kr": "인사이트",
+    "insight_co_kr": "인사이트",
+    "@wikitree": "위키트리",
+    "wikitree": "위키트리",
+    "@dispatch_sns": "디스패치",
+    "@koreadispatch": "디스패치",
+}
+
+
+def _clean_outlet_name(raw_name: str) -> str:
+    s = (raw_name or "").strip()
+    low = s.lower()
+    if low in SNS_OUTLET_KO_MAP:
+        return SNS_OUTLET_KO_MAP[low]
+    if s.startswith("@"):
+        return s.lstrip("@").strip()
+    return s
+
+
 def _guess_outlet_name(url: str, fallback: str = "") -> str:
     dom = _extract_domain(url)
     for k, v in OUTLET_DOMAIN_MAP.items():
         if dom == k or dom.endswith("." + k):
             if v not in ("네이버뉴스", "다음뉴스"):
-                return v
+                return _clean_outlet_name(v)
     if fallback:
         fb = fallback.strip()
         fb = re.sub(r"\s*[-|·]\s*.*$", "", fb).strip()
         if fb and fb not in ("네이버", "네이버뉴스", "다음", "다음뉴스", "NAVER"):
-            return fb
-    return dom or "언론사"
+            return _clean_outlet_name(fb)
+    return _clean_outlet_name(dom or "언론사")
 
 
 def _is_bad_press_image_url(img_url: str) -> bool:
@@ -890,6 +927,42 @@ def _is_near_duplicate_dhash(dhash_val: int, seen_hashes: set, max_dist: int = 8
     return False
 
 
+def _expand_highres_image_urls(img_url: str) -> list:
+    """네이버엔터(?type=w647 등) 및 언론사 썸네일 파라미터를 제거한 고해상도 원본 URL 후보를 우선순위로 반환."""
+    import urllib.parse
+
+    candidates = []
+    if not img_url:
+        return candidates
+    parsed = urllib.parse.urlparse(img_url)
+    host = (parsed.netloc or "").lower()
+    qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+
+    # 1) 네이버 뉴스 이미지 CDN: ?type=w647, ?type=nf... 제거 시 원본 고해상도 반환
+    if "pstatic.net" in host and parsed.query:
+        if "type" in qs:
+            clean_url = urllib.parse.urlunparse(parsed._replace(query="", fragment=""))
+            candidates.append(clean_url)
+            # 일부 경로에서 query 제거가 403/404일 경우 w2000 시도
+            qs_hi = dict(qs)
+            qs_hi["type"] = ["w2000"]
+            hi_query = urllib.parse.urlencode(qs_hi, doseq=True)
+            candidates.append(urllib.parse.urlunparse(parsed._replace(query=hi_query, fragment="")))
+
+    # 2) 일반 언론사 리사이즈 쿼리 (?w=640, ?width=640, ?resize=...) 제거 시도
+    resize_keys = {"w", "width", "h", "height", "resize", "thumb", "size"}
+    if parsed.query and any(k.lower() in resize_keys for k in qs):
+        kept = {k: v for k, v in qs.items() if k.lower() not in resize_keys}
+        new_q = urllib.parse.urlencode(kept, doseq=True)
+        stripped_url = urllib.parse.urlunparse(parsed._replace(query=new_q, fragment=""))
+        if stripped_url not in candidates:
+            candidates.append(stripped_url)
+
+    if img_url not in candidates:
+        candidates.append(img_url)
+    return candidates
+
+
 def _download_valid_press_photos(candidates: list, save_dir: Path, start_idx: int, seen_hashes: set, seen_urls: set, max_count: int = 9, referer: str = "") -> list:
     """
     후보 이미지 URL을 모두 순서대로 다운로드해 Pillow로 검증:
@@ -922,16 +995,29 @@ def _download_valid_press_photos(candidates: list, save_dir: Path, start_idx: in
         if norm_url in seen_urls:
             continue
         try:
-            r = requests.get(img_url, headers=headers, timeout=10)
-            if r.status_code != 200 or len(r.content) < 8_000:
+            r = None
+            chosen_url = img_url
+            im = None
+            for cand_u in _expand_highres_image_urls(img_url):
+                try:
+                    resp_try = requests.get(cand_u, headers=headers, timeout=10)
+                    if resp_try.status_code != 200 or len(resp_try.content) < 8_000:
+                        continue
+                    ctype = (resp_try.headers.get("Content-Type") or "").lower()
+                    if ctype and "image" not in ctype and "octet-stream" not in ctype:
+                        continue
+                    im_try = Image.open(io.BytesIO(resp_try.content))
+                    im_try.load()
+                    r = resp_try
+                    im = im_try
+                    chosen_url = cand_u
+                    break
+                except Exception:
+                    continue
+            if r is None or im is None:
                 continue
-            ctype = (r.headers.get("Content-Type") or "").lower()
-            if ctype and "image" not in ctype and "octet-stream" not in ctype:
-                continue
-            im = Image.open(io.BytesIO(r.content))
-            im.load()
             w, h = im.size
-            if w < 500 or h < 280:
+            if w < 600 or h < 280:
                 continue
             ratio = w / max(1, h)
             if ratio > 3.0 or ratio < 0.35:
@@ -949,13 +1035,13 @@ def _download_valid_press_photos(candidates: list, save_dir: Path, start_idx: in
             seen_hashes.add(f"dhash:{dhash_val}")
             seen_urls.add(norm_url)
 
-            orig_name = Path(urllib.parse.urlparse(img_url).path).name or f"press_{cur_idx:02d}.jpg"
+            orig_name = Path(urllib.parse.urlparse(chosen_url).path).name or f"press_{cur_idx:02d}.jpg"
             fname = f"press_{cur_idx:02d}.jpg"
             fpath = save_dir / fname
             im.convert("RGB").save(fpath, "JPEG", quality=92, subsampling=0)
             saved.append({
                 "ok": True,
-                "image_url": img_url,
+                "image_url": chosen_url,
                 "original_filename": orig_name,
                 "local_path": str(fpath),
                 "width": w,
@@ -969,7 +1055,7 @@ def _download_valid_press_photos(candidates: list, save_dir: Path, start_idx: in
     return saved
 
 
-def _search_naver_news_urls(query: str, max_urls: int = 18) -> list:
+def _search_naver_news_urls(query: str, max_urls: int = 28) -> list:
     """네이버 뉴스 검색 결과에서 실제 국내 언론사 기사 URL(중복 도메인 최소화)을 수집."""
     import urllib.parse
     import requests
@@ -979,6 +1065,13 @@ def _search_naver_news_urls(query: str, max_urls: int = 18) -> list:
     search_url = f"https://search.naver.com/search.naver?where=news&sort=1&query={encoded}"
     urls = []
     seen = set()
+    blocked_domains = (
+        "search.naver.com", "nid.naver.com", "help.naver.com", "blog.naver.com",
+        "cafe.naver.com", "kin.naver.com", "dict.naver.com", "shopping.naver.com",
+        "media.naver.com", "newsstand.naver.com", "youtube.com", "youtu.be",
+        "instagram.com", "facebook.com", "twitter.com", "x.com", "tistory.com",
+        "google.com", "daum.net", "kakao.com",
+    )
     try:
         resp = requests.get(search_url, headers=PRESS_HEADERS, timeout=12)
         if resp.status_code != 200:
@@ -989,12 +1082,16 @@ def _search_naver_news_urls(query: str, max_urls: int = 18) -> list:
             if not re.match(r"^https?://", href):
                 continue
             dom = _extract_domain(href)
-            # 네이버 뉴스 본문 또는 주요 언론사 직접 URL 허용
-            is_naver_article = dom in ("n.news.naver.com", "news.naver.com") and "/article/" in href
-            is_press_domain = any(dom == k or dom.endswith("." + k) for k in OUTLET_DOMAIN_MAP if k not in ("n.news.naver.com", "v.daum.net"))
-            if not (is_naver_article or is_press_domain):
+            if not dom or any(dom == b or dom.endswith("." + b) for b in blocked_domains):
                 continue
-            # 네이버 뉴스 중복 파라미터 정리
+            parsed_u = urllib.parse.urlparse(href)
+            if (parsed_u.path or "/") in ("", "/") and not parsed_u.query:
+                continue
+            is_naver_article = dom in ("n.news.naver.com", "news.naver.com", "m.entertain.naver.com", "entertain.naver.com") and "/article/" in href
+            is_press_domain = any(dom == k or dom.endswith("." + k) for k in OUTLET_DOMAIN_MAP if k not in ("n.news.naver.com", "m.entertain.naver.com", "entertain.naver.com", "v.daum.net"))
+            is_article_like = bool(re.search(r"/(article|news|view|read|ent|entertain|contents)/|idxno=|art_id=", href, re.I))
+            if not (is_naver_article or is_press_domain or is_article_like):
+                continue
             clean = href.split("#")[0]
             if clean in seen:
                 continue
@@ -1005,6 +1102,42 @@ def _search_naver_news_urls(query: str, max_urls: int = 18) -> list:
     except Exception as e:
         print(f"  [안내] 네이버 뉴스 검색 실패: {e}")
     return urls
+
+
+def _resolve_dynamic_url_query(url: str) -> str:
+    """MSN 슬라이드쇼(ss-...) 등 JS 동적 URL에서 슬러그 키워드를 추출하고 Gemini 검색으로 실제 기사 검색어를 복원."""
+    import urllib.parse
+
+    parsed = urllib.parse.urlparse(url)
+    decoded_path = urllib.parse.unquote(parsed.path or "")
+    segs = [s for s in decoded_path.split("/") if s and not re.match(r"^(?:ko-kr|en-us|entertainment|news|sports|lifestyle|money|ar-|ss-|vi-)", s, re.I)]
+    slug_raw = max(segs, key=len) if segs else decoded_path
+    slug_clean = re.sub(r"[^0-9A-Za-z가-힣\s]", " ", slug_raw)
+    slug_words = [w for w in slug_clean.split() if len(w) >= 2]
+    fallback_q = " ".join(slug_words[:6]).strip()
+    if not fallback_q:
+        return ""
+    try:
+        from google.genai import types
+        client = get_gemini_client()
+        prompt = (
+            f"다음 뉴스 슬러그/제목 키워드에 해당하는 최신 한국 뉴스 기사의 핵심 인물 이름과 검색 키워드(4~6단어)만 한 줄로 답하세요.\n"
+            f"키워드: {fallback_q}\n"
+            f"예시 출력: 강타 정유미 결혼설 공식 입장"
+        )
+        resp = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(tools=[types.Tool(google_search=types.GoogleSearch())]),
+        )
+        raw_lines = [ln.strip() for ln in (resp.text or "").splitlines() if ln.strip()]
+        for ln in raw_lines:
+            ans = re.sub(r"[^0-9A-Za-z가-힣\s]", " ", ln).strip()
+            if len(ans.split()) >= 2 and ans != fallback_q:
+                return " ".join(ans.split()[:6])
+    except Exception:
+        pass
+    return fallback_q
 
 
 def ingest_press_photo(category: str, query: str = "", input_url: str = "", work_dir: Path = None, max_articles: int = 10) -> dict:
@@ -1022,27 +1155,49 @@ def ingest_press_photo(category: str, query: str = "", input_url: str = "", work
     photo_dir.mkdir(parents=True, exist_ok=True)
     ev_dir.mkdir(parents=True, exist_ok=True)
     # 이전 실행의 임시 보도사진 정리 (새 기사와 섞임 방지)
-    for old_p in photo_dir.glob("press_*.jpg"):
-        try:
-            old_p.unlink()
-        except OSError:
-            pass
+    for pat in ("press_*.jpg", "split_*.jpg", "split2_*.jpg", "split2v_*.jpg", "clean_*.jpg"):
+        for old_p in photo_dir.glob(pat):
+            try:
+                old_p.unlink()
+            except OSError:
+                pass
 
     today_ymd = datetime.date.today().strftime("%Y%m%d")
     today_iso = datetime.date.today().isoformat()
     candidate_urls = []
     search_q = query.strip()
 
+    prefetched = {}
     if input_url:
         print(f"  [1/4] 대표 기사 URL 분석 중: {input_url}")
-        candidate_urls.append(input_url.strip())
-        first_art = _extract_article_and_photo(input_url.strip())
+        u0 = input_url.strip()
+        is_dynamic_portal = any(d in u0.lower() for d in ("msn.com/", "zum.com/"))
+        first_art = _extract_article_and_photo(u0)
+        t_chk = (first_art.get("title") or "").strip().upper()
+        b_chk = (first_art.get("text") or "").strip()
+        if is_dynamic_portal or t_chk in ("", "MSN", "NAVER", "DAUM") or len(b_chk) < 120:
+            print("  [동적/포털 URL 우회] URL 슬러그 + 검색으로 원본 기사 키워드 복원 중...")
+            resolved_q = _resolve_dynamic_url_query(u0)
+            if not search_q and resolved_q:
+                search_q = resolved_q
+        else:
+            candidate_urls.append(u0)
+            prefetched[u0] = first_art
         if not search_q:
-            # 제목에서 핵심 검색어 추출
-            raw_t = re.sub(r"\[[^\]]*\]|\([^)]*\)|\"[^\"]*\"|'[^']*'", " ", first_art.get("title", ""))
+            # 제목에서 핵심 검색어 추출 + 본문 첫 3문장의 주요 인물명/키워드 보강
+            raw_t = re.sub(r"\|\s*[^|]+$", " ", first_art.get("title", ""))
+            raw_t = re.sub(r"\[[^\]]*\]|\([^)]*\)|\"[^\"]*\"|'[^']*'", " ", raw_t)
             raw_t = re.sub(r"[^0-9A-Za-z가-힣\s]", " ", raw_t)
-            toks = [t for t in raw_t.split() if len(t) >= 2][:4]
-            search_q = " ".join(toks)
+            toks = [t for t in raw_t.split() if len(t) >= 2 and t not in ("뉴스", "기사", "종합", "포토")][:4]
+            # 본문 앞부분에서 출연진/프로그램명 등 핵심 고유명사 보강 (최대 5단어)
+            body_head = re.sub(r"[^0-9A-Za-z가-힣\s]", " ", first_art.get("text", "")[:350])
+            for bt in body_head.split():
+                if len(bt) >= 2 and bt not in toks and bt not in ("오늘", "오는", "이날", "방송", "공개", "출연", "모습", "예정", "기자", "사진"):
+                    if any(bt.endswith(sf) for sf in ("진", "나", "규", "석", "호", "수", "민", "희", "영", "준", "원", "우")):
+                        toks.append(bt)
+                        if len(toks) >= 5:
+                            break
+            search_q = " ".join(toks[:5])
     if not search_q:
         # 최신 키워드 자동 선택
         rss_defaults = {
@@ -1063,10 +1218,17 @@ def ingest_press_photo(category: str, query: str = "", input_url: str = "", work
             search_q = rss_defaults.get(category, "한국 뉴스")
 
     print(f"  [2/4] 다중 언론사 기사 검색 중 (키워드: '{search_q}')...")
-    naver_urls = _search_naver_news_urls(search_q, max_urls=22)
+    naver_urls = _search_naver_news_urls(search_q, max_urls=28)
     for u in naver_urls:
         if u not in candidate_urls:
             candidate_urls.append(u)
+
+    # 검색 결과가 8건 미만이면 짧은 3단어 키워드로 2차 확장 검색
+    if len(candidate_urls) < 8 and len(search_q.split()) > 3:
+        short_q = " ".join(search_q.split()[:3])
+        for u in _search_naver_news_urls(short_q, max_urls=20):
+            if u not in candidate_urls:
+                candidate_urls.append(u)
 
     # 네이버 검색 결과가 적으면 Google News RSS 보조
     if len(candidate_urls) < 6:
@@ -1086,12 +1248,13 @@ def ingest_press_photo(category: str, query: str = "", input_url: str = "", work
     seen_titles = set()
     body_excerpts = []
     photo_count = 0
-    max_total_photos = 9
+    max_total_photos = 24
+    max_articles = max(max_articles, 12)
 
     for u in candidate_urls:
         if len(sources) >= max_articles:
             break
-        art = _extract_article_and_photo(u)
+        art = prefetched.get(u) or _extract_article_and_photo(u)
         if not art["ok"]:
             continue
         norm_title = re.sub(r"[^0-9A-Za-z가-힣]+", "", art["title"])[:28]
@@ -1133,14 +1296,15 @@ def ingest_press_photo(category: str, query: str = "", input_url: str = "", work
             "title": art["title"],
             "url": art["url"],
             "published_at": art["published_at"] or today_iso,
-            "body_text": art["text"][:1600],
+            "body_text": art["text"][:8000] if len(sources) == 0 else art["text"][:2000],
             "image_url": first_photo.get("image_url", ""),
             "local_photo_path": first_photo.get("local_path", ""),
             "original_filename": first_photo.get("original_filename", ""),
             "photo_count": len(saved_list),
         })
         if art["text"]:
-            body_excerpts.append(f"[{art['outlet']}] {art['title']}: {art['text'][:500]}")
+            cap_len = 5500 if len(sources) == 1 else 700
+            body_excerpts.append(f"[{art['outlet']}] {art['title']}: {art['text'][:cap_len]}")
         tag = f"사진 {len(saved_list)}장 OK" if saved_list else "사진 제외/없음"
         print(f"    -> [{len(sources):02d}] {art['outlet']} | {art['title'][:36]} | {tag}")
 
@@ -1179,7 +1343,7 @@ def ingest_press_photo(category: str, query: str = "", input_url: str = "", work
         "recommended_cards": recommended_cards,
         "search_keywords": search_q,
         "primary_url": input_url or sources[0].get("url", ""),
-        "source_excerpt": "\n".join(body_excerpts)[:4500],
+        "source_excerpt": "\n".join(body_excerpts)[:8000],
         "facts": [s["title"] for s in sources[:8]],
         "sources": sources,
         "press_photos": [

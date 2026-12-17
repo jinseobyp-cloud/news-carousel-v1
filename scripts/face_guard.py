@@ -3,9 +3,9 @@
 face_guard.py — news-carousel-v1 4:5 (1080x1350) 전용 인물 보호 풀블리드 모듈
 - 캔버스 규격 1080x1350 (4:5) 절대 고정 (3:2 / 1:1 / 블러 액자 / 검은 여백 완전 금지)
 - 3가지 풀블리드 배치:
-  1. 단일 이미지 (세로 사진 또는 1인 단독 사진): 1080x1350 얼굴 X중심 추적 + 머리 위 여백 확보 풀블리드
-  2. 세로 인물 사진 2장 조합: 좌우 2분할 (540x1350 좌 + 540x1350 우, 가운데 3px 흰색 세로선)
-  3. 가로 와이드/2인 사진 2장 조합: 상하 2단 분할 (1080x675 상 + 1080x675 하, 가운데 3px 흰색 가로선)
+  1. 단일 이미지 (세로 사진 또는 1인 단독 사진): 1080x1350 얼굴 X중심 추적 + 안전 여백(x: 10%~90%) 자동 보정
+  2. 좌우 2분할 컷 (split_h): 540x1350 좌 + 540x1350 우, 가운데 3px 흰색 세로선
+  3. 상하 2단 시네마 컷 (split_v): 1080x675 상 + 1080x675 하, 가운데 3px 흰색 가로선
 """
 
 from typing import List, Tuple
@@ -84,15 +84,50 @@ def detect_faces(image: Image.Image) -> List[Tuple[int, int, int, int]]:
     return merged
 
 
-def render_face_aware_cover(
+def check_split_v_bottom_face_safe(bot_im: Image.Image) -> Tuple[bool, str]:
+    """
+    상하 2단 컷(split_v) 아래 칸(1080x675, 캔버스 y=675~1350)의 얼굴-텍스트 충돌 검사:
+    - 얼굴 높이가 패널 높이(675px)의 50%를 넘는 클로즈업이면 불합격
+    - 얼굴 눈·코·입 중심(y_canvas = 675 + fy + fh*0.5)이 하단 본문 글씨 영역(y=950~1250)을 침범하면 불합격
+    """
+    bw, bh = bot_im.size
+    faces = detect_faces(bot_im)
+    for (fx, fy, fw, fh) in faces:
+        if (fh / max(1, bh)) > 0.50:
+            return False, f"split_v 아래 칸 클로즈업 얼굴 과대(높이 비율 {fh / max(1, bh):.0%} > 50%)"
+        cy_canvas = (CARD_H // 2) + fy + (fh * 0.5)
+        if 950 <= cy_canvas <= 1250 and fx < int(bw * 0.88):
+            return False, f"split_v 아래 칸 얼굴 중심(y={cy_canvas:.0f})이 본문 글씨 영역(950~1250)과 겹침"
+    return True, ""
+
+
+def compute_upscale_check(
+    sw: int,
+    sh: int,
+    target_w: int = CARD_W,
+    target_h: int = CARD_H,
+    max_upscale: float = 1.8,
+    min_crop_w: int = 600,
+) -> Tuple[float, float, bool]:
+    """원본 크기 대비 타겟 캔버스 확대 배율과 크롭 원본 가로폭을 계산해 1.8x·600px 물리 한계를 검증."""
+    scale = max(target_w / max(1, sw), target_h / max(1, sh))
+    crop_w = target_w / scale
+    ok = (sw >= min_crop_w) and (crop_w >= float(min_crop_w)) and (scale <= max_upscale + 1e-6)
+    return scale, crop_w, ok
+
+
+def check_face_safe_crop(
     im: Image.Image,
     target_w: int = CARD_W,
     target_h: int = CARD_H,
-) -> Image.Image:
+    margin_ratio: float = 0.10,
+    prefer_upper_shift: bool = False,
+) -> Tuple[Image.Image, bool]:
     """
-    100% 풀블리드(cover) 크롭:
-    - OpenCV 얼굴 인식으로 검출된 얼굴의 X좌표를 가로 중심으로 맞추고,
-      머리 위 여백이 확보되도록 세로 위치를 상단 기준으로 보정합니다.
+    100% 풀블리드(cover) 크롭 + 얼굴 안전 여백(x: 10% ~ 90%) 검증:
+    - 검출된 모든 얼굴 바운딩 박스가 [margin_ratio, 1 - margin_ratio] 가로 구간에
+      100% 들어오도록 크롭 위치를 자동 보정합니다.
+    - 얼굴 간격이 너무 넓어 단일 풀블리드에서 좌우 잘림이 불가피하면 (crop, False)를 반환합니다.
     """
     src = im.convert("RGB")
     sw, sh = src.size
@@ -105,34 +140,73 @@ def render_face_aware_cover(
 
     max_x = max(0, nw - target_w)
     max_y = max(0, nh - target_h)
+    safe_min_x = target_w * margin_ratio
+    safe_max_x = target_w * (1.0 - margin_ratio)
+    safe_span_x = safe_max_x - safe_min_x
 
+    is_safe = True
     if faces:
-        # 2명 이상이면 전체 얼굴 union 중심, 1명이면 가장 큰 얼굴 중심
-        if len(faces) == 1:
-            fx, fy, fw, fh = faces[0]
-            cx = (fx + fw / 2.0) * scale
-            min_fy = fy * scale
-            max_fy2 = (fy + fh) * scale
-            max_fh = fh * scale
-        else:
-            min_fx = min(f[0] for f in faces) * scale
-            max_fx2 = max(f[0] + f[2] for f in faces) * scale
-            cx = (min_fx + max_fx2) / 2.0
-            min_fy = min(f[1] for f in faces) * scale
-            max_fy2 = max(f[1] + f[3] for f in faces) * scale
-            max_fh = max(f[3] for f in faces) * scale
+        min_fx = min(f[0] for f in faces) * scale
+        max_fx2 = max(f[0] + f[2] for f in faces) * scale
+        min_fy = min(f[1] for f in faces) * scale
+        max_fy2 = max(f[1] + f[3] for f in faces) * scale
+        max_fh = max(f[3] for f in faces) * scale
+        cx = (min_fx + max_fx2) / 2.0
 
-        left = max(0, min(max_x, int(round(cx - target_w / 2.0))))
+        left = int(round(cx - target_w / 2.0))
+        if (max_fx2 - min_fx) <= safe_span_x:
+            min_allowed_left = int(round(max_fx2 - safe_max_x))
+            max_allowed_left = int(round(min_fx - safe_min_x))
+            if left < min_allowed_left:
+                left = min_allowed_left
+            elif left > max_allowed_left:
+                left = max_allowed_left
+        else:
+            is_safe = False
+            fx0, _, fw0, _ = faces[0]
+            cx0 = (fx0 + fw0 / 2.0) * scale
+            left = int(round(cx0 - target_w / 2.0))
+
+        left = max(0, min(max_x, left))
+
+        for f in faces:
+            fx_rel = f[0] * scale - left
+            fx2_rel = (f[0] + f[2]) * scale - left
+            if fx_rel < safe_min_x - 2 or fx2_rel > safe_max_x + 2:
+                is_safe = False
+                break
+
         head_top = max(0.0, min_fy - max_fh * 0.42)
         top = int(round(head_top - target_h * 0.08))
         if (max_fy2 - top) > target_h * 0.72:
             top = min(int(round(max_fy2 - target_h * 0.72)), int(round(head_top)))
+        if prefer_upper_shift and max_y > 0:
+            # split_v 아래 칸: 하단 텍스트(y_rel >= 285)와 얼굴이 겹치지 않도록 머리 위 여백을 최소한으로 두고 얼굴을 위로 끌어올림
+            tight_head_top = max(0.0, min_fy - max_fh * 0.18)
+            safe_upper_top = int(round(max(top, tight_head_top)))
+            if (max_fy2 - safe_upper_top) > target_h * 0.45:
+                top = safe_upper_top
         top = max(0, min(max_y, top))
     else:
         left = max_x // 2
         top = min(max_y, int(round(max_y * 0.12)))
 
-    return resized.crop((left, top, left + target_w, top + target_h))
+    return resized.crop((left, top, left + target_w, top + target_h)), is_safe
+
+
+def render_face_aware_cover(
+    im: Image.Image,
+    target_w: int = CARD_W,
+    target_h: int = CARD_H,
+    prefer_upper_shift: bool = False,
+) -> Image.Image:
+    """
+    100% 풀블리드(cover) 크롭:
+    - OpenCV 얼굴 인식으로 검출된 얼굴이 좌우 안전 여백(10% ~ 90%) 안에 들어오도록
+      X좌표를 자동 보정하고, 머리 위 여백을 확보합니다.
+    """
+    cropped, _ = check_face_safe_crop(im, target_w=target_w, target_h=target_h, prefer_upper_shift=prefer_upper_shift)
+    return cropped
 
 
 def render_split_pair_4x5(
@@ -142,17 +216,25 @@ def render_split_pair_4x5(
 ) -> Image.Image:
     """
     2장의 사진을 1080x1350 (4:5) 풀블리드 분할 카드로 합성합니다.
-    - 두 사진이 가로 와이드(w > h)이거나 split_mode == 'horizontal':
-      상하 2단 분할 (1080x675 상단 + 1080x675 하단, 가운데 3px 흰색 가로선)
-    - 세로 사진이거나 split_mode == 'vertical':
-      좌우 2분할 (540x1350 좌측 + 540x1350 우측, 가운데 3px 흰색 세로선)
+    - 상하 2단 시네마 컷 ('split_v' / 'horizontal' / 가로 와이드 2장 auto):
+      1080x675 상단 + 1080x675 하단, 가운데 3px 흰색 가로선
+    - 좌우 2분할 컷 ('split_h' / 'vertical' / 세로 인물 2장 auto):
+      540x1350 좌측 + 540x1350 우측, 가운데 3px 흰색 세로선
     """
     w1, h1 = im1.size
     w2, h2 = im2.size
-    if split_mode == "auto":
-        use_horizontal = (w1 > h1) and (w2 > h2)
+    mode_norm = str(split_mode or "auto").strip().lower()
+    if mode_norm in ("split_v", "horizontal", "top_bottom", "tb"):
+        use_horizontal = True
+    elif mode_norm in ("split_h", "vertical", "left_right", "lr"):
+        use_horizontal = False
     else:
-        use_horizontal = (split_mode == "horizontal")
+        if (w1 > h1) and (w2 > h2):
+            use_horizontal = True
+        else:
+            _, safe1 = check_face_safe_crop(im1, CARD_W // 2, CARD_H)
+            _, safe2 = check_face_safe_crop(im2, CARD_W // 2, CARD_H)
+            use_horizontal = not (safe1 and safe2)
 
     canvas = Image.new("RGB", (CARD_W, CARD_H))
     d = ImageDraw.Draw(canvas)
@@ -160,7 +242,7 @@ def render_split_pair_4x5(
     if use_horizontal:
         half_h = CARD_H // 2  # 675
         top_im = render_face_aware_cover(im1, CARD_W, half_h)
-        bot_im = render_face_aware_cover(im2, CARD_W, CARD_H - half_h)
+        bot_im = render_face_aware_cover(im2, CARD_W, CARD_H - half_h, prefer_upper_shift=True)
         canvas.paste(top_im, (0, 0))
         canvas.paste(bot_im, (0, half_h))
         d.line([(0, half_h), (CARD_W, half_h)], fill=(255, 255, 255), width=3)

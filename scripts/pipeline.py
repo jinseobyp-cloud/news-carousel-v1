@@ -266,6 +266,7 @@ def run_qa(bible_path: Path) -> bool:
     errors: List[str] = []
 
     expected_size = None
+    slides_meta = {int(s.get("index", idx)): s for idx, s in enumerate(bible.get("slides", []), 1)}
     for i in range(1, total + 1):
         p = out_dir / f"slide_{i:02d}.jpg"
         if not p.exists():
@@ -281,6 +282,40 @@ def run_qa(bible_path: Path) -> bool:
                 errors.append(f"{p.name} 규격 불일치: {im.size} (기준: {expected_size})")
         if p.stat().st_size < 10_000:
             errors.append(f"{p.name} 파일 용량 비정상: {p.stat().st_size} bytes")
+
+        sl_meta = slides_meta.get(i, {})
+        is_ending_sl = bool(sl_meta.get("is_ending", False)) or (sl_meta.get("layout") == "magazine_ending") or (total >= 2 and i == total)
+        if not is_ending_sl:
+            try:
+                import cv2
+                import numpy as np
+                arr = np.fromfile(str(p), dtype=np.uint8)
+                bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR) if arr.size else None
+                if bgr is not None and bgr.size > 0:
+                    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+                    top_gray = gray[: int(gray.shape[0] * 0.65), :]
+                    lap_var = float(cv2.Laplacian(top_gray, cv2.CV_64F).var())
+                    if lap_var < 12.0:
+                        errors.append(
+                            f"{p.name} 선명도(Blur) QA 불합격: Laplacian={lap_var:.1f} (< 12.0, 초점 무너짐 또는 과도한 확대)"
+                        )
+            except Exception as e:
+                errors.append(f"{p.name} 선명도 검사 실패: {e}")
+
+            # 상하 2단 컷(split_v) 아래 칸 얼굴-텍스트 충돌 검사 (y: 950~1250)
+            is_split_v = (
+                str(sl_meta.get("layout_mode") or sl_meta.get("split_mode") or "").lower() in ("split_v", "tb", "horizontal")
+                or (isinstance(sl_meta.get("image_paths"), list) and len(sl_meta["image_paths"]) >= 2 and im.size == (1080, 1350))
+            )
+            if is_split_v and im.size == (1080, 1350):
+                try:
+                    import face_guard
+                    bot_crop = im.convert("RGB").crop((0, 675, 1080, 1350))
+                    ok_face, face_reason = face_guard.check_split_v_bottom_face_safe(bot_crop)
+                    if not ok_face:
+                        errors.append(f"{p.name} 얼굴-텍스트 충돌 QA 불합격: {face_reason}")
+                except Exception as e:
+                    errors.append(f"{p.name} 얼굴-텍스트 충돌 검사 실패: {e}")
 
     required_extras = [
         "debug_safezone_grid.jpg",
@@ -331,9 +366,9 @@ def run_full_pipeline(args) -> bool:
     if photo_mode == "press_photo":
         if args.input_url:
             ingest_cmd += ["--input-url", args.input_url]
-        elif args.query:
+        if args.query:
             ingest_cmd += ["--query", args.query]
-        else:
+        if not args.input_url and not args.query:
             ingest_cmd += ["--auto-trend"]
         _exec(ingest_cmd, "1/7 다중 언론사 기사 + 보도사진 수집 (press_photo)")
         manifest_json = work_dir / "photo_manifest.json"

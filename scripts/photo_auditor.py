@@ -52,6 +52,93 @@ def _extract_json_block(text: str) -> dict:
     return json.loads(raw)
 
 
+def _person_matches(name_a: str, name_b: str) -> bool:
+    a = re.sub(r"\s+", "", str(name_a or "")).lower()
+    b = re.sub(r"\s+", "", str(name_b or "")).lower()
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    if len(a) >= 2 and len(b) >= 2 and (a in b or b in a):
+        return True
+    return False
+
+
+def _classify_people_role(
+    featured_people: List[str],
+    main_protagonists: List[str],
+    supporting_people: List[str],
+) -> Tuple[bool, bool]:
+    """(has_main_protagonist, is_supporting_only) 반환."""
+    has_main = any(_person_matches(fp, mp) for fp in featured_people for mp in main_protagonists)
+    has_sup = any(_person_matches(fp, sp) for fp in featured_people for sp in supporting_people)
+    is_supporting_only = (not has_main) and (has_sup or (bool(main_protagonists) and bool(featured_people)))
+    return has_main, is_supporting_only
+
+
+def _compute_upscale_metrics(w: int, h: int) -> dict:
+    """1080x1350 단독 4:5, 1080x675 상하 2단, 540x1350 좌우 2분할의 확대 배율·크롭 원본폭 계산."""
+    sw, sh = max(1, int(w)), max(1, int(h))
+    scale_4x5 = max(1080.0 / sw, 1350.0 / sh)
+    crop_w_4x5 = 1080.0 / scale_4x5
+    scale_split_v = max(1080.0 / sw, 675.0 / sh)
+    crop_w_split_v = 1080.0 / scale_split_v
+    scale_split_h = max(540.0 / sw, 1350.0 / sh)
+    can_fullbleed_4x5 = (sw >= 600) and (crop_w_4x5 >= 600.0) and (scale_4x5 <= 1.8)
+    can_split_v = (sw >= 590) and (crop_w_split_v >= 590.0) and (scale_split_v <= 1.85)
+    can_split_h = (sw >= 340) and (scale_split_h <= 1.85)
+    return {
+        "upscale_4x5": round(scale_4x5, 2),
+        "crop_w_4x5": int(round(crop_w_4x5)),
+        "can_fullbleed_4x5": can_fullbleed_4x5,
+        "upscale_split_v": round(scale_split_v, 2),
+        "can_split_v": can_split_v,
+        "upscale_split_h": round(scale_split_h, 2),
+        "can_split_h": can_split_h,
+    }
+
+
+def _measure_laplacian_sharpness(path: Path) -> float:
+    bgr = _imread_unicode(path)
+    if bgr is None or bgr.size == 0:
+        return 0.0
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    return float(cv2.Laplacian(gray, cv2.CV_64F).var())
+
+
+def _extract_protagonists_and_supporting(client, topic: str, summary_facts: str) -> Tuple[List[str], List[str], str]:
+    """기사의 진짜 주인공(main_protagonists), 게스트/조연(supporting_people), 기사 성격(article_type)을 분리 추출."""
+    prompt = f"""아래 기사의 제목과 핵심 내용을 보고 JSON으로만 답하세요.
+1. main_protagonists: 기사의 '진짜 주인공/공동 주연' 이름 목록 (예: 커플 기사면 ["정유미", "강타"], 예능이면 ["이서진", "김광규"])
+2. supporting_people: 게스트/조연/부차 인물 이름 목록 (예: ["장한나"], 없으면 [])
+3. article_type:
+   - "scene_report": 방송 회차 예고·방영 리뷰·사건 현장 르포처럼 특정 회차/현장 스틸컷이 핵심인 기사
+   - "person_issue": 열애설·결혼설·공식 입장·컴백·근황·인터뷰처럼 인물의 공식석상/보도 프로필 사진도 정상 활용해야 하는 인물 이슈 기사
+
+[기사 제목]
+{topic}
+
+[기사 핵심 내용]
+{summary_facts[:1200]}
+
+JSON만 출력:
+{{"main_protagonists": ["이름1"], "supporting_people": ["이름2"], "article_type": "person_issue"}}"""
+    for model_name in ("gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-3.5-flash"):
+        try:
+            resp = client.models.generate_content(model=model_name, contents=prompt)
+            parsed = _extract_json_block(resp.text or "")
+            mains = [str(x).strip() for x in (parsed.get("main_protagonists") or []) if str(x).strip()]
+            sups = [str(x).strip() for x in (parsed.get("supporting_people") or []) if str(x).strip()]
+            atype = str(parsed.get("article_type") or "scene_report").strip()
+            if atype not in ("scene_report", "person_issue"):
+                atype = "scene_report"
+            if mains or sups:
+                return mains, sups, atype
+        except Exception:
+            continue
+    return [], [], "scene_report"
+
+
 def _imread_unicode(path: Path) -> np.ndarray | None:
     try:
         arr = np.fromfile(str(path), dtype=np.uint8)
@@ -148,6 +235,39 @@ def _detect_and_split_collage(img_path: Path, out_dir: Path) -> List[Path]:
             prev = e
         if h - prev >= 180:
             segments_y.append((prev, h))
+    if len(segments_y) < 2 and (h / max(1, w)) >= 1.55 and w >= 600:
+        # 구분선 띠 없이 16:9 패널이 위아래로 밀착 적층된 세로 합성이미지 경계선 검출
+        gf = gray.astype(np.float32)
+        row_diff = np.abs(gf[1:, :] - gf[:-1, :]).mean(axis=1)
+        med_diff = float(np.median(row_diff))
+        thresh = max(25.0, med_diff * 3.2)
+        min_gap = max(240, int(w * 0.35))
+        margin_y = max(220, int(h * 0.12))
+        seams: List[int] = []
+        # 내림차순 피크 탐지 (인접 40px 억제)
+        order = np.argsort(row_diff)[::-1]
+        for idx_r in order:
+            y_pos = int(idx_r) + 1
+            if row_diff[idx_r] < thresh:
+                break
+            if y_pos < margin_y or y_pos > (h - margin_y):
+                continue
+            if any(abs(y_pos - s) < min_gap for s in seams):
+                continue
+            seams.append(y_pos)
+        seams.sort()
+        if seams:
+            cand_y = []
+            prev = 0
+            for sy in seams:
+                if sy - prev >= min_gap:
+                    cand_y.append((prev, sy))
+                prev = sy
+            if h - prev >= min_gap:
+                cand_y.append((prev, h))
+            if len(cand_y) >= 2:
+                segments_y = cand_y
+
     if len(segments_y) < 2:
         segments_y = [(0, h)]
 
@@ -182,15 +302,37 @@ def _detect_and_split_collage(img_path: Path, out_dir: Path) -> List[Path]:
 
 
 def _split_two_panel_center_seam(img_path: Path, out_dir: Path) -> List[Path]:
-    """Gemini가 2분할 합성이미지로 판정한 가로 사진에서 중앙 경계선(0.40~0.60)을 찾아 좌/우 단일 컷으로 분리한다."""
+    """Gemini가 2분할 합성이미지로 판정한 사진에서 중앙 경계선(0.40~0.60)을 찾아 좌/우 또는 상/하 단일 컷으로 분리한다."""
     bgr = _imread_unicode(img_path)
     if bgr is None:
         return []
     bgr = _trim_solid_borders(bgr)
     h, w = bgr.shape[:2]
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+
+    # 1) 상하 2분할 (세로형 또는 정사각 합성이미지)
+    if h >= 440 and w >= 600 and (h / max(1, w)) >= 0.95:
+        y_start = int(h * 0.42)
+        y_end = int(h * 0.58)
+        row_diff = np.abs(gray[y_start:y_end, :] - gray[y_start - 1 : y_end - 1, :]).mean(axis=1)
+        seam_y = y_start + int(np.argmax(row_diff))
+        if seam_y >= 220 and (h - seam_y) >= 220:
+            top_crop = _trim_solid_borders(bgr[: max(1, seam_y - 2), :])
+            bot_crop = _trim_solid_borders(bgr[min(h - 1, seam_y + 2) :, :])
+            v_cuts: List[Path] = []
+            for idx, crop in enumerate((top_crop, bot_crop), 1):
+                ch, cw = crop.shape[:2]
+                if cw < 600 or ch < 220:
+                    continue
+                out_file = out_dir / f"split2v_{img_path.stem}_{idx:02d}.jpg"
+                if _imwrite_unicode(out_file, crop):
+                    v_cuts.append(out_file)
+            if len(v_cuts) == 2:
+                return v_cuts
+
+    # 2) 좌우 2분할 (가로형 합성이미지)
     if w < 640 or h < 220 or (w / max(1, h)) < 1.25:
         return []
-    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
     x_start = int(w * 0.42)
     x_end = int(w * 0.58)
     # 인접 열 간 평균 절대 차이(경계선에서 급격한 불연속 발생)
@@ -216,6 +358,7 @@ def _audit_single_image_with_gemini(
     img_path: Path,
     topic: str,
     summary_facts: str,
+    article_type: str = "scene_report",
 ) -> dict:
     from google.genai import types
 
@@ -242,30 +385,49 @@ def _audit_single_image_with_gemini(
 3. scene_desc (string):
    - 사진에 등장하는 인물 이름(알 수 없으면 외형)과 실제 행동을 한국어 1줄로 구체적 묘사.
    - 예: "아이유와 배우 허남준이 발코니에서 마주 보는 티저 장면", "빨간 안경을 쓴 이동진 평론가가 놀란 표정으로 바라보는 클로즈업"
-4. cover_score (integer 1~10):
-   - 8~10점: 기사 주인공의 얼굴이 크고 선명하며 구도가 깔끔한 단일 인물/핵심 컷 (자막·워터마크·검은 여백 거의 없음)
-   - 4~7점: 본문용으로는 괜찮으나 인물 얼굴이 작거나 어둡거나 자막/로고가 다소 있는 컷
-   - 1~3점: 합성이미지, 구석 인물, 자막 떡칠, 뒷모습, 심한 화질 저하, 무관한 사진 (표지 사용 영구 금지)
-5. evidence_score (integer 1~10):
-   - 8~10점: 기사의 핵심 사건·물증(예: 이마 반창고·상처, 부상 현장, 결정적 소품/화면 등 기사 내용을 직접 증명하는 결정적 증거 사진)
-   - 4~7점: 기사와 관련된 일반 인물/근황/현장 사진
-   - 1~3점: 무관하거나 사건 물증 가치가 거의 없는 사진
-6. has_bottom_text (boolean):
+4. cover_eligible (boolean) & cover_score (integer 1~10):
+   - cover_eligible은 주인공의 눈과 표정이 정면 또는 반측면으로 선명하게 살아 있는 단일 컷일 때만 true.
+   - **고개를 푹 숙여 눈이 안 보이고 정수리만 보이는 사진, 뒷모습, 초점 나간 캡처, 합성이미지, 구석 인물**은 무조건 cover_eligible: false, cover_score: 1~3으로 판정(표지·엔딩 사용 영구 금지).
+   - 8~10점: 눈과 표정이 선명하고 구도가 뛰어난 단일 히어로 컷. 4~7점: 본문용 스틸컷.
+4-1. is_head_down_or_crown (boolean):
+   - 사진 속 주요 인물이 고개를 완전히 숙여 눈·코·입 등 얼굴 앞면이 전혀 보이지 않고 정수리/머리카락 위쪽만 보이거나, 완전한 뒷모습이거나, 초점이 심하게 무너져 얼굴 이목구비가 뭉개져 있으면 무조건 true (표지뿐만 아니라 본문·상하2단 카드에서도 전면 탈락).
+   - 시선이 약간 아래를 향하더라도 눈·코·입 등 얼굴 표정이 선명하게 식별 가능하면 false.
+5. is_archive_mismatch (boolean):
+   - {"현재 기사는 열애설·결혼설·공식 입장·근황 등 '인물 이슈(person_issue)' 기사입니다. 기사의 주인공뿐만 아니라 관련 상대방(예: 커플·열애설 상대)이 선명하게 나온 깨끗한 공식석상·포토월·보도 프로필 사진도 모두 관련 있음(is_relevant: true, is_archive_mismatch: false)으로 정상 허용하세요. 단, 기사 주제와 무관한 제3자나 다인 그룹(예: 5인조 단체 등) 사진만 제외하세요." if article_type == "person_issue" else "방송 장면·사건 현장 기사인데 해당 방송/현장(의상·배경)과 무관한 **과거 행사 포토월·기자회견·인터뷰 스튜디오 등에서 다른 옷차림으로 웃거나 포즈를 취한 자료사진(예: 마이데일리 포토월)**이면 무조건 true (현장 스틸컷이면 false)."}
+6. featured_people (array of strings):
+   - 사진에 실제로 얼굴/모습이 등장하는 인물 이름 배열 (예: ["이서진"], ["이서진", "김광규"], ["장한나"]).
+7. evidence_score (integer 1~10):
+   - 8~10점: 기사의 핵심 사건·현장 상황·물증(예: 회의실 실수, 반창고, 탕비실·출근 현장 등)을 직접 보여주는 결정적 현장 사진
+   - 4~7점: 기사와 관련된 일반 인물/근황 사진
+   - 1~3점: 무관하거나 사건 가치가 없는 사진
+8. has_bottom_text (boolean):
    - 사진의 하단 35% 영역(우리 카드뉴스 제목·본문이 들어갈 자리)에 인스타 스토리 원문 글씨, 방송 자막, 큰 워터마크 텍스트가 박혀 있으면 무조건 true (깨끗하면 false).
-7. duplicate_group (string):
-   - 시각적으로 같은 영상 장면/구도를 나타내는 짧은 영문 snake_case 키 (예: "balcony_kiss", "dongjin_surprised", "iu_solo_dress", "iu_honamjun_embrace").
+9. duplicate_group (string):
+   - 시각적으로 같은 영상 장면/구도를 나타내는 짧은 영문 snake_case 키. 같은 의상·같은 배경의 연속 프레임도 동일 그룹으로 작성.
    - 다른 사진과 겹치지 않는 고유 장면이면 "unique_<특징>" 형태로 작성.
-8. rejection_reason (string):
+10. gaze_direction (string):
+   - 사진 속 주요 인물의 얼굴/시선 방향을 판독해 `"left"`, `"right"`, `"front"` 중 하나로만 작성.
+   - 인물이 화면 왼쪽을 향하거나 왼쪽을 바라보면 `"left"`, 화면 오른쪽을 향하거나 오른쪽을 바라보면 `"right"`, 정면/거의 정면을 바라보면 `"front"`.
+11. identity_confidence (integer 1~10):
+   - 사진 속 인물이 기사 속 해당 인물 본인(예: 정유미, 강타)임이 정면 또는 반측면에서 누구나 한눈에 알아볼 수 있을 만큼 확실하면 **8~10점**.
+   - 다른 인물 의심, 극단적 측면, 조명 왜곡, 과도한 탈색/분장으로 본인 식별이 불명확하면 **1~7점** (즉시 탈락 대상).
+12. rejection_reason (string):
    - 탈락 사유가 있으면 한국어로 1줄 작성, 정상이면 "".
 
 [출력 JSON 형식]
 {{
   "is_relevant": true,
   "is_collage": false,
+  "cover_eligible": true,
+  "is_head_down_or_crown": false,
+  "is_archive_mismatch": false,
+  "featured_people": ["이서진"],
   "has_bottom_text": false,
   "scene_desc": "...",
   "cover_score": 8,
   "evidence_score": 9,
+  "gaze_direction": "front",
+  "identity_confidence": 9,
   "duplicate_group": "...",
   "rejection_reason": ""
 }}"""
@@ -285,13 +447,29 @@ def _audit_single_image_with_gemini(
                     ],
                 )
                 parsed = _extract_json_block(resp.text or "")
+                cov_elig = bool(parsed.get("cover_eligible", True))
+                head_down = bool(parsed.get("is_head_down_or_crown", False))
+                cov_sc = int(parsed.get("cover_score") or 1)
+                if not cov_elig or head_down:
+                    cov_elig = False
+                    cov_sc = min(3, cov_sc)
+                gaze_raw = str(parsed.get("gaze_direction") or "front").strip().lower()
+                if gaze_raw not in ("left", "right", "front"):
+                    gaze_raw = "front"
+                id_conf = int(parsed.get("identity_confidence") or 8)
                 return {
                     "is_relevant": bool(parsed.get("is_relevant", False)),
                     "is_collage": bool(parsed.get("is_collage", False)),
+                    "cover_eligible": cov_elig,
+                    "is_head_down_or_crown": head_down,
+                    "is_archive_mismatch": bool(parsed.get("is_archive_mismatch", False)),
+                    "featured_people": [str(x).strip() for x in (parsed.get("featured_people") or []) if str(x).strip()],
                     "has_bottom_text": bool(parsed.get("has_bottom_text", False)),
                     "scene_desc": str(parsed.get("scene_desc") or "").strip(),
-                    "cover_score": int(parsed.get("cover_score") or 1),
+                    "cover_score": cov_sc,
                     "evidence_score": int(parsed.get("evidence_score") or 5),
+                    "gaze_direction": gaze_raw,
+                    "identity_confidence": id_conf,
                     "duplicate_group": re.sub(r"[^a-z0-9_]", "_", str(parsed.get("duplicate_group") or "unique").lower()).strip("_") or "unique",
                     "rejection_reason": str(parsed.get("rejection_reason") or "").strip(),
                 }
@@ -326,6 +504,8 @@ def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
     summary_facts = "\n".join(str(x) for x in facts_list[:6]) + "\n" + str(raw.get("source_excerpt") or "")[:900]
 
     client = _get_gemini_client()
+    main_protagonists, supporting_people, article_type = _extract_protagonists_and_supporting(client, topic, summary_facts)
+    print(f"  [인물/유형 잠금] 유형={article_type} | 진짜 주인공: {main_protagonists or ['(미지정)']} | 게스트/조연: {supporting_people or ['(없음)']}")
 
     # 1단계: OpenCV 경계선 검출로 다단 합성이미지 자동 분리
     expanded_candidates: List[dict] = []
@@ -367,7 +547,7 @@ def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
         p = Path(str(item.get("local_photo_path") or ""))
         if not p.exists():
             continue
-        verdict = _audit_single_image_with_gemini(client, p, topic, summary_facts)
+        verdict = _audit_single_image_with_gemini(client, p, topic, summary_facts, article_type=article_type)
         item_out = dict(item)
         item_out.update(verdict)
 
@@ -384,6 +564,32 @@ def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
             print(f"    -> [탈락] {p.name} | 무관함: {reason} ({verdict['scene_desc']})")
             continue
 
+        if verdict.get("is_head_down_or_crown"):
+            q_path = _quarantine_photo(p, rejected_dir)
+            reason = verdict["rejection_reason"] or "고개 숙임·정수리·눈 안 보임/초점 불량 (표지 및 본문 사용 금지)"
+            rejected_records.append({
+                "original_filename": p.name,
+                "outlet": item.get("outlet", ""),
+                "reason": reason,
+                "quarantine_path": q_path,
+                "scene_desc": verdict["scene_desc"],
+            })
+            print(f"    -> [정수리/고개숙임 탈락] {p.name} | {reason} ({verdict['scene_desc']})")
+            continue
+
+        if int(verdict.get("identity_confidence", 8)) < 8:
+            q_path = _quarantine_photo(p, rejected_dir)
+            reason = f"인물 본인 식별 불확실(identity_confidence={verdict.get('identity_confidence')}/10 < 8)"
+            rejected_records.append({
+                "original_filename": p.name,
+                "outlet": item.get("outlet", ""),
+                "reason": reason,
+                "quarantine_path": q_path,
+                "scene_desc": verdict["scene_desc"],
+            })
+            print(f"    -> [본인 식별 탈락] {p.name} | {reason} ({verdict['scene_desc']})")
+            continue
+
         if verdict["is_collage"]:
             # 2분할 비교 합성 사진이면 중앙 경계선 기준으로 좌/우 단일 컷으로 자동 분리 후 재판독 시도
             split2_cuts = _split_two_panel_center_seam(p, temp_dir)
@@ -398,19 +604,32 @@ def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
                 })
                 print(f"    -> [2분할 분리] {p.name} => 단일 컷 {len(split2_cuts)}장 재판독")
                 for cut_p in split2_cuts:
-                    sub_v = _audit_single_image_with_gemini(client, cut_p, topic, summary_facts)
-                    if sub_v["is_relevant"] and not sub_v["is_collage"]:
+                    sub_v = _audit_single_image_with_gemini(client, cut_p, topic, summary_facts, article_type=article_type)
+                    if sub_v["is_relevant"] and not sub_v["is_collage"] and not sub_v.get("is_head_down_or_crown") and int(sub_v.get("identity_confidence", 8)) >= 8:
                         with Image.open(cut_p) as im:
                             cw, ch = im.size
+                        up_m = _compute_upscale_metrics(cw, ch)
+                        if not (up_m["can_split_v"] or up_m["can_split_h"]):
+                            sq_path = _quarantine_photo(cut_p, rejected_dir)
+                            rejected_records.append({
+                                "original_filename": cut_p.name,
+                                "outlet": item.get("outlet", ""),
+                                "reason": f"분리 컷 저해상도 탈락 ({cw}x{ch}, 상하2단 확대배율 {up_m['upscale_split_v']}x > 1.8x)",
+                                "quarantine_path": sq_path,
+                                "scene_desc": sub_v["scene_desc"],
+                            })
+                            print(f"      -> [저해상도 탈락] {cut_p.name} ({cw}x{ch}, split_v {up_m['upscale_split_v']}x)")
+                            continue
                         sub_item = dict(item)
                         sub_item.update(sub_v)
+                        sub_item.update(up_m)
                         sub_item["local_photo_path"] = str(cut_p)
                         sub_item["original_filename"] = cut_p.name
                         sub_item["width"] = cw
                         sub_item["height"] = ch
                         sub_item["split_from"] = p.name
                         passed_pool.append(sub_item)
-                        print(f"      -> [분리 통과] {cut_p.name} | 표지={sub_v['cover_score']} | 물증={sub_v['evidence_score']} | {sub_v['scene_desc']}")
+                        print(f"      -> [분리 통과] {cut_p.name} | {cw}x{ch} | 표지={sub_v['cover_score']} | 물증={sub_v['evidence_score']} | {sub_v['scene_desc']}")
                     else:
                         sq_path = _quarantine_photo(cut_p, rejected_dir)
                         rejected_records.append({
@@ -551,8 +770,8 @@ def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
         sheet_bytes = sheet_path.read_bytes()
         cs_prompt = f"""당신은 수석 사진 편집장입니다.
 첨부된 모음판에는 [01]부터 [{len(approved_raw):02d}]까지 총 {len(approved_raw)}장의 사진이 나열되어 있습니다.
-서로 다른 언론사에서 가져왔더라도 **같은 SNS 셀카, 같은 인물 사진의 확대/축소·크롭 변형, 같은 방송 장면**이라면 반드시 하나의 중복 그룹으로 묶으세요.
-(주의: 같은 인물이라도 완전히 다른 날/다른 장소/다른 포즈·표정의 사진이면 별도 사진이므로 묶지 마세요.)
+서로 다른 언론사에서 가져왔더라도 **완전히 동일한 원본 사진(크롭·확대/축소·화질만 다른 변형)이거나, 배경·구도·인물 자세가 거의 똑같은 연속 프레임**이라면 하나의 중복 그룹으로 묶으세요.
+(주의: 같은 회차 방송이라 의상과 장소가 같더라도, 행동·소품·구도·등장인물 조합이 서로 다른 장면(예: 전화 통화 vs 거울 샷 vs 책상 업무 vs 2인 대화)은 반드시 별도 사진으로 유지하고 절대 묶지 마세요.)
 
 JSON으로만 출력하세요:
 {{
@@ -634,9 +853,82 @@ JSON으로만 출력하세요:
             cleaned_raw.append(it)
     approved_raw = cleaned_raw
 
-    # evidence_score / cover_score 균형 정렬 후 photo_id 부여
+    # 3-5단계: 방송 현장 르포(scene_report)일 때만 과거 기자회견/포토월 자료사진(is_archive_mismatch) 차단 (인물 이슈는 정상 허용)
+    on_scene_pool = [x for x in approved_raw if not x.get("is_archive_mismatch")]
+    if article_type == "scene_report" and len(on_scene_pool) >= 2:
+        for arch in [x for x in approved_raw if x.get("is_archive_mismatch")]:
+            lp = Path(str(arch.get("local_photo_path") or ""))
+            q_path = _quarantine_photo(lp, rejected_dir)
+            rejected_records.append({
+                "original_filename": lp.name,
+                "outlet": arch.get("outlet", ""),
+                "reason": "과거 행사·기자회견 자료사진 (현장 스틸컷 충분으로 차단)",
+                "quarantine_path": q_path,
+                "scene_desc": arch.get("scene_desc", ""),
+            })
+            print(f"    -> [자료사진 탈락] {lp.name} (현장 무관 과거 포토월/기자회견 컷)")
+        approved_raw = on_scene_pool
+
+    # 3-6단계: 해상도·확대 배율(1.8x) & 진짜 주인공 잠금 & 선명도 검사
+    quality_checked: List[dict] = []
+    for it in approved_raw:
+        lp = Path(str(it.get("local_photo_path") or ""))
+        try:
+            with Image.open(lp) as im:
+                iw, ih = im.size
+        except Exception:
+            iw, ih = int(it.get("width", 0)), int(it.get("height", 0))
+        it["width"] = iw
+        it["height"] = ih
+        up_m = _compute_upscale_metrics(iw, ih)
+        it.update(up_m)
+        lap_var = round(_measure_laplacian_sharpness(lp), 1)
+        it["laplacian_var"] = lap_var
+
+        if not (up_m["can_split_v"] or up_m["can_split_h"]):
+            q_path = _quarantine_photo(lp, rejected_dir)
+            rejected_records.append({
+                "original_filename": lp.name,
+                "outlet": it.get("outlet", ""),
+                "reason": f"저해상도 탈락 ({iw}x{ih}, 1.8x 이하 기준 미달)",
+                "quarantine_path": q_path,
+                "scene_desc": it.get("scene_desc", ""),
+            })
+            print(f"    -> [저해상도 탈락] {lp.name} ({iw}x{ih}, split_v {up_m['upscale_split_v']}x)")
+            continue
+
+        if lap_var < 4.0:
+            q_path = _quarantine_photo(lp, rejected_dir)
+            rejected_records.append({
+                "original_filename": lp.name,
+                "outlet": it.get("outlet", ""),
+                "reason": f"초점 불량·심한 블러 탈락 (Laplacian={lap_var})",
+                "quarantine_path": q_path,
+                "scene_desc": it.get("scene_desc", ""),
+            })
+            print(f"    -> [블러 탈락] {lp.name} (Laplacian={lap_var})")
+            continue
+
+        f_people = it.get("featured_people") or []
+        has_main, is_sup_only = _classify_people_role(f_people, main_protagonists, supporting_people)
+        it["has_main_protagonist"] = has_main
+        it["is_supporting_only"] = is_sup_only
+        if is_sup_only:
+            it["cover_eligible"] = False
+            it["cover_score"] = min(3, int(it.get("cover_score", 3)))
+            print(f"    -> [표지 금지: 조연 단독] {lp.name} ({f_people}) -> 본문 최대 1~2장 한정")
+        if not up_m["can_fullbleed_4x5"]:
+            # 단독 4:5 시 1.8배 초과 확대 또는 크롭폭 600px 미만이면 상하 2단(split_v) 전용으로 제한
+            it["prefer_split_v"] = True
+            it["cover_eligible"] = False
+            it["cover_score"] = min(6, int(it.get("cover_score", 6)))
+        quality_checked.append(it)
+    approved_raw = quality_checked
+
+    # evidence_score / cover_score 균형 정렬 후 photo_id 부여 (진짜 주인공 사진 우선)
     approved_raw.sort(
         key=lambda x: (
+            0 if x.get("is_supporting_only") else 1,
             1 if int(x.get("evidence_score", 0)) >= 8 else 0,
             int(x.get("cover_score", 0)),
             int(x.get("evidence_score", 0)),
@@ -651,8 +943,18 @@ JSON으로만 출력하세요:
         approved.append(it)
 
     cover_qualified = sorted(
-        [x for x in approved if int(x.get("cover_score", 0)) >= 8],
-        key=lambda x: (int(x.get("cover_score", 0)), int(x.get("width", 0)) * int(x.get("height", 0))),
+        [
+            x for x in approved
+            if x.get("cover_eligible", True)
+            and not x.get("is_supporting_only", False)
+            and x.get("can_fullbleed_4x5", True)
+            and int(x.get("cover_score", 0)) >= 8
+        ],
+        key=lambda x: (
+            1 if x.get("has_main_protagonist") else 0,
+            int(x.get("cover_score", 0)),
+            int(x.get("width", 0)) * int(x.get("height", 0)),
+        ),
         reverse=True,
     )
     evidence_priority = [x["photo_id"] for x in approved if int(x.get("evidence_score", 0)) >= 8]
@@ -661,6 +963,9 @@ JSON으로만 출력하세요:
     manifest = {
         "topic": topic,
         "category": raw.get("category", ""),
+        "article_type": article_type,
+        "main_protagonists": main_protagonists,
+        "supporting_people": supporting_people,
         "approved_count": len(approved),
         "rejected_count": len(rejected_records),
         "cover_qualified_count": len(cover_qualified),
@@ -676,9 +981,11 @@ JSON으로만 출력하세요:
     # raw_sources.json에도 검증된 사진 목록 반영 (하위 호환)
     raw["press_photos"] = approved
     raw["unique_photo_count"] = len(approved)
-    # 단일 이슈 황금 5~6장 압축 원칙: 고유 사진 4장 이상이면 기본 추천을 6장(표지1+본문4+엔딩1)으로 밀도 있게 유지
-    if len(approved) >= 4:
+    # 탄력적 5~6장 완결 원칙: 고유 사진 4장 이상이면 5~6장 추천
+    if len(approved) >= 5:
         raw["recommended_cards"] = min(6, len(approved) + 1)
+    elif len(approved) >= 4:
+        raw["recommended_cards"] = 5
     else:
         raw["recommended_cards"] = min(9, len(approved) + 1) if approved else 0
     raw["photo_manifest_path"] = str(target_out)

@@ -144,15 +144,47 @@ def _load_slide_background_with_mode(
             seen_resolved.add(key)
             resolved.append(found)
 
+    is_ending_slide = bool(slide.get("is_ending", False)) or (slide.get("layout") == "magazine_ending")
     if len(resolved) >= 2:
         with Image.open(resolved[0]) as s1, Image.open(resolved[1]) as s2:
-            split_mode = str(slide.get("split_mode") or "auto")
+            raw_sm = str(slide.get("split_mode") or slide.get("layout_mode") or "auto").lower()
+            if raw_sm in ("split_h", "lr"):
+                split_mode = "lr"
+            elif raw_sm in ("split_v", "tb"):
+                split_mode = "tb"
+            else:
+                split_mode = raw_sm
+            if not is_ending_slide:
+                for p_idx, (sp_im, sp_path) in enumerate(((s1, resolved[0]), (s2, resolved[1])), 1):
+                    pw, ph = sp_im.size
+                    if split_mode in ("tb", "split_v", "horizontal", "top_bottom") or (split_mode == "auto" and pw > ph):
+                        sc, cw, ok = face_guard.compute_upscale_check(pw, ph, CARD_W, CARD_H // 2, max_upscale=1.85, min_crop_w=590)
+                        if not ok:
+                            raise RuntimeError(
+                                f"[화질/확대 배율 위반] 슬라이드 {slide.get('index')}번 분할 {p_idx}('{sp_path.name}', {pw}x{ph}) "
+                                f"크롭폭={cw:.0f}px, 확대={sc:.2f}x (기준: 590px↑, 1.85x↓)"
+                            )
+                    else:
+                        sc, cw, ok = face_guard.compute_upscale_check(pw, ph, CARD_W // 2, CARD_H, max_upscale=1.8, min_crop_w=300)
+                        if not ok:
+                            raise RuntimeError(
+                                f"[화질/확대 배율 위반] 슬라이드 {slide.get('index')}번 좌우분할 {p_idx}('{sp_path.name}', {pw}x{ph}) "
+                                f"확대={sc:.2f}x (기준: 1.8x↓)"
+                            )
             canvas = face_guard.render_split_pair_4x5(s1.convert("RGB"), s2.convert("RGB"), split_mode=split_mode)
         return canvas, "split", CARD_H
 
     if len(resolved) == 1:
         with Image.open(resolved[0]) as src:
             rgb = src.convert("RGB")
+            if not is_ending_slide:
+                sc, cw, ok = face_guard.compute_upscale_check(rgb.width, rgb.height, CARD_W, CARD_H, max_upscale=1.8, min_crop_w=600)
+                if not ok:
+                    raise RuntimeError(
+                        f"[화질/확대 배율 위반] 슬라이드 {slide.get('index')}번('{resolved[0].name}', {rgb.width}x{rgb.height})은 "
+                        f"단독 4:5 풀블리드 시 크롭폭 {cw:.0f}px(<600px) 또는 확대배율 {sc:.2f}x(>1.8x)로 화질이 뭉개집니다. "
+                        f"상하 2단(split_v)으로 배치하거나 고해상도 원본을 사용하세요."
+                    )
             return face_guard.render_face_aware_cover(rgb, target_w=CARD_W, target_h=CARD_H), "fullbleed", CARD_H
 
     return _make_fallback_bg(CARD_W, CARD_H, fallback_idx), "fallback", CARD_H
@@ -234,6 +266,33 @@ def _draw_shadow_text(canvas: Image.Image, pos: Tuple[float, float], text: str, 
     canvas.alpha_composite(sh_layer)
     d = ImageDraw.Draw(canvas)
     d.text((x, y), text, font=font, fill=fill)
+
+
+def _draw_spaced_text(
+    canvas: Image.Image,
+    pos: Tuple[float, float],
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    fill: Tuple[int, int, int, int],
+    letter_spacing: int = 3,
+    shadow: bool = True,
+) -> None:
+    """자간을 넓혀 출력하는 에디토리얼 라벨용 텍스트 헬퍼."""
+    x, y = pos
+    if shadow:
+        sh_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sh_layer)
+        cx = x
+        for ch in text:
+            sd.text((cx, y + 2), ch, font=font, fill=(0, 0, 0, 165))
+            cx += sd.textlength(ch, font=font) + letter_spacing
+        sh_layer = sh_layer.filter(ImageFilter.GaussianBlur(radius=4))
+        canvas.alpha_composite(sh_layer)
+    d = ImageDraw.Draw(canvas)
+    cx = x
+    for ch in text:
+        d.text((cx, y), ch, font=font, fill=fill)
+        cx += d.textlength(ch, font=font) + letter_spacing
 
 
 def _draw_dotted_line(draw: ImageDraw.ImageDraw, x0: float, x1: float, y: float, step: float = 11.0, radius: float = 1.6, fill: Tuple[int, int, int, int] = SYM_LINE_COL) -> None:
@@ -370,6 +429,16 @@ def _draw_top_right_credit(canvas: Image.Image, slide: dict) -> None:
         or slide.get("photo_outlet")
         or ("AI Editorial" if slide.get("visual_mode") == "ai_editorial" else "")
     )
+    if raw_credit:
+        for sns_k, ko_v in (
+            ("@topstarnews", "톱스타뉴스"),
+            ("topstarnews", "톱스타뉴스"),
+            ("@insight_co_kr", "인사이트"),
+            ("@wikitree", "위키트리"),
+            ("@dispatch_sns", "디스패치"),
+        ):
+            raw_credit = raw_credit.replace(sns_k, ko_v)
+        raw_credit = raw_credit.replace("@", "")
     if not raw_credit:
         return
     draw = ImageDraw.Draw(canvas)
@@ -510,6 +579,23 @@ def _render_body(
     body_bottom = 1218
     body_top = body_bottom - body_block_h
     title_y = (body_top - 18 - title_block_h) if body_lines else (body_bottom - title_block_h - 10)
+
+    # 에디토리얼 라벨 (예: 01 · ISSUE, 02 · CRISIS) — 소제목 바로 위 고급 잡지 라벨
+    ed_label = str(slide.get("editorial_label") or "").strip()
+    if not ed_label and slide.get("number"):
+        ed_label = f"{str(slide.get('number')).zfill(2)} · STORY"
+    if ed_label:
+        f_ed = _load_pretendard("SemiBold", 17)
+        ed_y = title_y - 26
+        _draw_spaced_text(
+            canvas,
+            (pad_x, ed_y),
+            ed_label.upper(),
+            f_ed,
+            (215, 222, 235, 235),
+            letter_spacing=3,
+            shadow=True,
+        )
 
     ty = title_y
     for tln in title_lines:

@@ -287,6 +287,7 @@ def _extract_mandatory_facts(client, raw: dict, fact_sheet: dict) -> dict:
 1. cause_and_event: 핵심 사건과 구체적 원인 (Why & What, 1문장)
 2. key_detail_evidence: 결정적 디테일·물증 (어디에 무엇이 있었는지, 1문장)
 3. direct_quotes: 당사자·관계자의 가장 임팩트 있는 직접 인용구 1~2개 (원문 핵심 발언을 큰따옴표 없이 순수 문장 배열로)
+3-1. speaker_quotes: 기사 원문에 등장하는 모든 직접 인용구의 `발언자 + 원문 대사` 쌍 목록 (최대 5개, 발언자가 뒤바뀌지 않도록 정확히 매칭)
 4. key_dates_numbers: 핵심 시점·일정·수치 (예: 날짜, 연도, 경과 기간)
 5. required_keywords: 본문 카드에 반드시 포함되어야 할 핵심 키워드 3~5개 (짧은 명사/어구)
 
@@ -296,6 +297,7 @@ def _extract_mandatory_facts(client, raw: dict, fact_sheet: dict) -> dict:
   "cause_and_event": "...",
   "key_detail_evidence": "...",
   "direct_quotes": ["..."],
+  "speaker_quotes": [{{"speaker": "이서진", "quote": "..."}}],
   "key_dates_numbers": "...",
   "required_keywords": ["...", "...", "..."]
 }}
@@ -303,10 +305,15 @@ def _extract_mandatory_facts(client, raw: dict, fact_sheet: dict) -> dict:
     try:
         resp = _generate_with_retry(client, prompt)
         parsed = _extract_json_block(resp.text or "")
+        sq_list = []
+        for sq in (parsed.get("speaker_quotes") or []):
+            if isinstance(sq, dict) and str(sq.get("speaker") or "").strip() and str(sq.get("quote") or "").strip():
+                sq_list.append({"speaker": str(sq["speaker"]).strip(), "quote": str(sq["quote"]).strip()})
         return {
             "cause_and_event": str(parsed.get("cause_and_event") or "").strip(),
             "key_detail_evidence": str(parsed.get("key_detail_evidence") or "").strip(),
             "direct_quotes": [str(q).strip() for q in (parsed.get("direct_quotes") or []) if str(q).strip()][:2],
+            "speaker_quotes": sq_list[:5],
             "key_dates_numbers": str(parsed.get("key_dates_numbers") or "").strip(),
             "required_keywords": [str(k).strip() for k in (parsed.get("required_keywords") or []) if str(k).strip()][:5],
         }
@@ -315,6 +322,7 @@ def _extract_mandatory_facts(client, raw: dict, fact_sheet: dict) -> dict:
             "cause_and_event": str(fact_sheet.get("core_event") or topic),
             "key_detail_evidence": "",
             "direct_quotes": [],
+            "speaker_quotes": [],
             "key_dates_numbers": "",
             "required_keywords": [],
         }
@@ -363,6 +371,60 @@ def audit_editorial_quality(bible: dict) -> list[str]:
     ]
     if cause_tokens and not any(tok in slide2_text for tok in cause_tokens[:8]):
         issues.append("2번 카드에서 표지 질문에 대한 핵심 원인/정답(Hook-Payoff)이 즉시 회수되지 않음")
+
+    # 4) 사족 감상 카드 금지 (새로운 팩트 없이 추상적 홍보/감상 문구로만 채운 카드 차단)
+    filler_phrases = (
+        "긴장감을 생생하게",
+        "공감을 자아낼",
+        "큰 웃음을 선사",
+        "재미를 선사",
+        "이목이 쏠립니다",
+        "기대감을 높",
+        "궁금증을 자아",
+    )
+    for sl in body_slides:
+        txt = f"{sl.get('headline', '')} {sl.get('subtext', '')}"
+        has_quote = ('"' in txt or "“" in txt)
+        has_digit = bool(re.search(r"\d", txt))
+        if any(fp in txt for fp in filler_phrases) and not has_quote and not has_digit:
+            issues.append(f"카드 {sl.get('index')}번이 구체적 팩트/대사 없이 추상적 감상·홍보 문구(사족)로 채워짐")
+
+    # 5) 인용구 발언자 100% 팩트체크 (발언자 뒤바뀜 차단)
+    sp_quotes = mf.get("speaker_quotes") or []
+    all_speakers = list({str(sq.get("speaker") or "").strip() for sq in sp_quotes if str(sq.get("speaker") or "").strip()})
+    for sl in body_slides:
+        txt = f"{sl.get('headline', '')} {sl.get('subtext', '')}"
+        found_qs = re.findall(r'["“]([^"”]{4,})["”]', txt)
+        for fq in found_qs:
+            fq_clean = re.sub(r"\s+", "", fq)
+            for sq in sp_quotes:
+                sp_name = str(sq.get("speaker") or "").strip()
+                sq_text = re.sub(r"\s+", "", str(sq.get("quote") or ""))
+                if not sp_name or len(sq_text) < 4:
+                    continue
+                if fq_clean in sq_text or sq_text in fq_clean:
+                    other_speakers = [o for o in all_speakers if o != sp_name and o in txt]
+                    if other_speakers and sp_name not in txt:
+                        issues.append(
+                            f"카드 {sl.get('index')}번 인용구 발언자 오보: \"{fq}\"의 실제 발언자는 '{sp_name}'이나 본문에 '{', '.join(other_speakers)}'만 언급됨"
+                        )
+
+    # 6) 방송 일시·발매일 안내 1회 제한 (마지막 본문 카드에만 허용)
+    sched_pat = re.compile(r"(?:\d{1,2}일\s*(?:금요일|토요일|일요일|월요일|화요일|수요일|목요일|밤|오후|오전)?\s*\d{0,2}시|\d{1,2}시\s*\d{1,2}분|금요일\s*밤|토요일\s*밤|일요일\s*밤|방송됩니다|공개됩니다|발매됩니다|개봉합니다)")
+    sched_indices = [sl.get("index") for sl in body_slides if sched_pat.search(f"{sl.get('headline', '')} {sl.get('subtext', '')}")]
+    if len(sched_indices) > 1:
+        issues.append(f"방송·발매 일시 안내가 본문 여러 카드({sched_indices})에 중복됨 — 마지막 본문 카드에 딱 1번만 작성하세요")
+    elif len(sched_indices) == 1 and len(body_slides) >= 2 and sched_indices[0] != body_slides[-1].get("index"):
+        issues.append(f"방송·발매 일시 안내({sched_indices[0]}번)는 마지막 본문 카드({body_slides[-1].get('index')}번)에만 배치하세요")
+
+    # 7) 표지 스포일러 금지 & 호기심 훅(Curiosity Gap) 검사 (3장 이상 캐러셀)
+    cover_hl = str(slides[0].get("headline") or "")
+    for sp_w in ("사실무근", "전면 부인", "단순 해프닝", "해프닝으로", "결혼설 부인", "열애설 부인", "결국 해프닝"):
+        if sp_w in cover_hl:
+            issues.append(
+                f"1번 표지 제목에 결론 스포일러('{sp_w}')가 포함됨 — 사건 발단과 궁금증 훅(Curiosity Gap)으로 바꾸고 결론은 2번 카드에서 밝히세요"
+            )
+            break
 
     return issues
 
@@ -593,21 +655,32 @@ def build_bible(
         other_cnt = max(0, len(unique_outlets) - 1)
         ref_line = f"참고: {lead_outlet} 외 {other_cnt}곳 보도" if other_cnt > 0 else f"참고: {lead_outlet} 보도"
         needed_photos = max(1, cards)
-        manifest_path_str = raw.get("photo_manifest_path") or str(Path(raw_path).parent / "photo_manifest.json")
-        manifest_path = Path(manifest_path_str)
+        manifest_path_str = str(raw.get("photo_manifest_path") or "").strip()
+        manifest_path = Path(manifest_path_str) if manifest_path_str else (SKILL_DIR / "work" / "photo_manifest.json")
         manifest = None
+        main_protagonists: List[str] = []
+        supporting_people: List[str] = []
         if manifest_path.exists():
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            main_protagonists = manifest.get("main_protagonists") or []
+            supporting_people = manifest.get("supporting_people") or []
             photo_slots = manifest.get("approved") or []
-            cover_qualified = [p for p in photo_slots if int(p.get("cover_score", 0)) >= 8]
+            cover_qualified = [
+                p for p in photo_slots
+                if p.get("cover_eligible", True)
+                and not p.get("is_supporting_only", False)
+                and p.get("can_fullbleed_4x5", True)
+                and int(p.get("cover_score", 0)) >= 8
+            ]
             if len(cover_qualified) == 0:
                 raise RuntimeError(
-                    "[제작 중단] 표지 자격(cover_score >= 8)을 갖춘 깨끗한 주인공 단독 보도사진이 0장입니다. "
-                    "합성이미지·자막 떡칠·구석 인물 사진으로는 표지를 제작할 수 없으므로, 깨끗한 보도사진이 포함된 기사를 추가하거나 사진을 보강해 주세요."
+                    "[제작 중단] 진짜 주인공이 선명하게 나온 표지 자격(cover_eligible=true, cover_score >= 8, 1.8배 이하 확대) 보도사진이 0장입니다. "
+                    "조연 단독 컷·고개 숙인 정수리·저해상도 캡처로는 표지를 제작할 수 없으므로, 주인공이 선명한 고화질 기사를 추가해 주세요."
                 )
-            if len(photo_slots) < 3:
+            min_needed = 1 if cards <= 2 else 3
+            if len(photo_slots) < min_needed:
                 raise RuntimeError(
-                    f"[제작 중단] 사진 감별사(photo_auditor)를 통과한 고유 사진이 {len(photo_slots)}장뿐입니다 (최소 3장 필요). "
+                    f"[제작 중단] 사진 감별사(photo_auditor)를 통과한 고유 사진이 {len(photo_slots)}장뿐입니다 (최소 {min_needed}장 필요). "
                     "불량·중복 카드를 억지로 만들지 않도록 제작을 중단합니다. 사진이 풍부한 기사를 추가해 주세요."
                 )
         else:
@@ -633,8 +706,15 @@ def build_bible(
             {
                 "photo_id": p.get("photo_id", f"P{i:02d}"),
                 "outlet": p.get("outlet", lead_outlet),
+                "cover_eligible": bool(p.get("cover_eligible", True)),
                 "cover_score": int(p.get("cover_score", 5)),
                 "evidence_score": int(p.get("evidence_score", 5)),
+                "featured_people": p.get("featured_people", []),
+                "has_main_protagonist": bool(p.get("has_main_protagonist", True)),
+                "is_supporting_only": bool(p.get("is_supporting_only", False)),
+                "can_fullbleed_4x5": bool(p.get("can_fullbleed_4x5", True)),
+                "gaze_direction": p.get("gaze_direction", "front"),
+                "identity_confidence": int(p.get("identity_confidence", 9)),
                 "scene_desc": p.get("scene_desc", ""),
                 "orientation": "landscape" if int(p.get("width", 0)) >= int(p.get("height", 0)) else "portrait",
             }
@@ -661,7 +741,8 @@ def build_bible(
             n_mid = max(0, cards - 2)
             mid_desc = (
                 f"- **2~{cards - 1}장 ({n_mid}장, 본문 보도사진 카드)**: `\"layout\": \"magazine_body\"`, `\"number\": \"01\"`~`\"{n_mid:02d}\"`, "
-                f"headline(20자 내외 뉴스 포인트 소제목) + subtext(2~3줄, 구체적 팩트 + 직접 인용구 `\"...\"`, `-했습니다`). "
+                f"`\"editorial_label\"`(예: `\"01 · ISSUE\"`, `\"02 · CRISIS\"`, `\"03 · CHEMISTRY\"`, `\"04 · POINT\"`), "
+                f"headline(18자 내외 뉴스 포인트 소제목) + subtext(**반드시 2~3줄 이내, 75~95자**, 구체적 팩트 + 직접 인용구 `\"...\"`, `-했습니다`). "
                 f"사진 묘사(옷·자세·표정·옆모습·응시 등)는 절대 금지합니다.\n"
                 if n_mid > 0 else ""
             )
@@ -705,17 +786,25 @@ def build_bible(
 1. **사진 묘사 절대 금지 (Zero Alt-Text Rule)**:
    - `scene_desc`는 적합한 사진을 고르기 위한 참고용일 뿐, **절대 본문이나 소제목에 옮겨 적지 마세요.**
    - 옷차림("짙은 재킷을 입은"), 자세("쪼그려 앉아", "턱에 괸 채", "고개를 숙여"), 표정·시선("어딘가를 응시하는 옆모습", "환하게 웃고 있습니다"), 머리 모양("묶음 머리를 한") 등 사진만 봐도 아는 시각 묘사를 쓰면 즉시 불합격 처리됩니다.
-2. **2번 카드 즉시 회수 (Hook-Payoff)**:
-   - 1번 표지 제목에서 던진 핵심 호기심·질문의 **결정적 정답(사건 원인 + 핵심 물증/직접 인용구)**을 반드시 **2번 카드**에서 즉시 밝히세요.
+2. **표지 스포일러 금지 & 2번 카드 즉시 회수 (Curiosity Gap -> Hook-Payoff)**:
+   - 1번 표지 제목에는 **"사실무근", "부인", "해프닝", "아니었다"** 같은 기사의 최종 결론을 미리 적지 마세요! 독자가 다음 장으로 넘기도록 **사건의 발단 + 궁금증** (예: `"정유미 왼손 약지 반지 포착\\n불거진 결혼설, 공식 입장은?"`)을 던지세요.
+   - 그리고 **2번 카드**에서 즉시 결론(`"사실무근"` 등)과 핵심 원인·공식 입장을 시원하게 밝히세요.
 3. **필수 팩트 & 직접 인용구 100% 수록**:
    - `mandatory_facts`의 사건 원인(`cause_and_event`), 결정적 디테일(`key_detail_evidence`), 당사자 직접 인용구(`"..."`), 핵심 시점·수치를 본문(2~{cards-1}장)에 모두 담으세요.
    - 모든 소제목은 사진 묘사가 아닌 **기사의 핵심 뉴스 포인트**로만 뽑으세요. (예: "이마 위 반창고의 정체", "앞머리를 내릴 수밖에 없었던 이유")
-4. **소주제 중복 & 곁가지(TMI) 절대 금지**:
-   - 같은 의학 설명(예: 기립성 저혈압 설명)이나 같은 사건 설명을 두 장에 걸쳐 반복 서술하지 말고 **딱 1장**으로 통합하세요.
+4. **사족 감상 카드 금지 & 방송 일시 1회 제한 & 인용구 발언자 잠금**:
+   - 새로운 팩트 없이 *"현장의 긴장감을 생생하게 담아냈습니다"*, *"공감을 자아낼 것으로 보입니다"*, *"큰 웃음을 선사할 예정입니다"* 같은 추상적 홍보·감상 문구로만 채운 **사족 카드는 절대 금지**합니다. (구체적 에피소드가 본문 3장으로 완결되면 5장으로 깔끔하게 마무리하세요.)
+   - **인용구 발언자 100% 팩트체크**: 아래 `speaker_quotes`를 확인해 `발언자 + 대사`가 절대 뒤바뀌지 않게 작성하세요.
+   - **방송 일시·발매일 안내 1회 제한**: 방송 일시·채널/발매일 안내는 여러 카드에 반복하지 말고 **마지막 본문 카드({cards-1}번)에 딱 1번만** 넣으세요.
    - 표지 주제와 흐름이 동떨어진 과거 사생활·결혼 TMI 등으로 억지 장수를 채우지 마세요.
-5. **1사진 1사용 & 사진-글 문맥 찰떡 매칭**:
-   - 각 슬라이드(1~{cards-1}장)에는 서로 다른 `photo_id` 1개씩만 배정하세요. 1장(표지)은 `cover_score >= 8`만 허용하며, `evidence_score >= 8`인 물증 사진은 반드시 본문에 우선 배정하세요.
-   - `scene_desc`를 참고해 사진과 글의 문맥이 자연스럽게 맞물리도록 배정하세요 (예: "부상 원인·반창고" 카드 ↔ 반창고 사진, "앞머리 사연" 카드 ↔ 앞머리/미용실 사진). 단, 사진 묘사 문장은 절대 쓰지 마세요.
+5. **1사진 1사용 & 진짜 주인공 잠금 & 매거진 3종 비주얼 리듬**:
+   - 이 기사의 진짜 주인공(`main_protagonists`): {main_protagonists or ['기사 핵심 인물']} | 게스트/조연(`supporting_people`): {supporting_people or ['없음']}
+   - **1번 표지·마지막 엔딩 절대 규칙**: 반드시 `is_supporting_only: false`이고 `cover_eligible: true` (`cover_score >= 8`, `can_fullbleed_4x5: true`)인 **진짜 주인공** 사진만 배정하세요. 게스트/조연 단독 사진은 표지·엔딩 사용 절대 금지입니다.
+   - **조연 비중 제한 & 마지막 본문 규칙**: `is_supporting_only: true`인 게스트/조연 중심 사진은 전체 카드뉴스에서 **최대 1장(많아도 2장 이하)**으로 제한하며, **마지막 본문 카드({cards-1}번)는 절대 조연 단독 클로즈업으로 끝내지 말고 주인공 또는 전체 현장 컷으로 마무리**하세요.
+   - 각 슬라이드(1~{cards-1}장)에는 서로 다른 미사용 `photo_id`만 배정하세요.
+   - `featured_people`을 확인하여 특정 인물이 중심인 카드(예: 김광규, 장한나)에는 반드시 그 인물이 등장하는 `photo_id`를 매칭하세요.
+   - `can_fullbleed_4x5: false`인 가로 16:9 스틸컷은 단독 4:5 풀블리드로 억지 확대하지 말고, 반드시 `"layout_mode": "split_v"`(상하 2단 시네마 컷) + `"photo_ids": ["P0X", "P0Y"]`로 2장을 조합해 선명하게 배치하세요. (`split_v` 아래 칸에는 하단 글씨가 얼굴을 가리지 않는 미디엄/와이드 컷만 배치하세요.)
+   - 각 본문 카드에는 `"editorial_label"` (예: `"01 · ISSUE"`, `"02 · CRISIS"`, `"03 · CHEMISTRY"`, `"04 · POINT"`)을 반드시 포함하세요.
 
 [필수 {cards}장 구성 규칙]
 {role_desc}
@@ -793,6 +882,9 @@ def build_bible(
                 sl_dict["image_license"] = f"Press photo editorial use — credit: {outlet}"
 
             used_photo_ids = set()
+            non_sup_cnt = sum(1 for p in photo_slots if not p.get("is_supporting_only", False))
+            max_sup_only = 1 if non_sup_cnt >= 3 else 2
+            sup_only_used = 0
             for idx_0, sl in enumerate(slides):
                 sl["index"] = idx_0 + 1
                 is_last = (idx_0 == tot - 1)
@@ -818,24 +910,113 @@ def build_bible(
                         sl.setdefault("badge", cat_ko)
                         req_pid = str(sl.get("photo_id") or "").strip()
                         chosen = photo_by_id.get(req_pid)
-                        if not chosen or int(chosen.get("cover_score", 0)) < 8 or req_pid in used_photo_ids:
+                        if (
+                            not chosen
+                            or not chosen.get("cover_eligible", True)
+                            or chosen.get("is_supporting_only", False)
+                            or not chosen.get("can_fullbleed_4x5", True)
+                            or int(chosen.get("cover_score", 0)) < 8
+                            or req_pid in used_photo_ids
+                        ):
                             chosen = best_cover_ph
+                        sl["is_ending"] = False
+                        if chosen:
+                            _apply_photo(sl, chosen)
+                            used_photo_ids.add(sl["photo_id"])
+                        else:
+                            sl["visual_mode"] = "typo_data_card"
                     else:
                         sl["layout"] = "magazine_body"
                         sl["number"] = f"{idx_0:02d}"
-                        req_pid = str(sl.get("photo_id") or "").strip()
-                        chosen = photo_by_id.get(req_pid)
-                        if not chosen or chosen.get("photo_id", "") in used_photo_ids:
-                            chosen = next(
-                                (p for p in photo_slots if p.get("photo_id", "") not in used_photo_ids),
-                                None,
-                            )
-                    sl["is_ending"] = False
-                    if chosen:
-                        _apply_photo(sl, chosen)
-                        used_photo_ids.add(sl["photo_id"])
-                    else:
-                        sl["visual_mode"] = "typo_data_card"
+                        sl["is_ending"] = False
+                        if not sl.get("editorial_label"):
+                            sl["editorial_label"] = f"{idx_0:02d} · STORY"
+                        req_pids = sl.get("photo_ids") if isinstance(sl.get("photo_ids"), list) else []
+                        valid_pair = []
+                        for rp in req_pids:
+                            rp_s = str(rp).strip()
+                            cand = photo_by_id.get(rp_s)
+                            if not cand or rp_s in used_photo_ids or rp_s in [v.get("photo_id") for v in valid_pair]:
+                                continue
+                            if cand.get("is_supporting_only") and sup_only_used >= max_sup_only:
+                                continue
+                            valid_pair.append(cand)
+                        if len(valid_pair) >= 2:
+                            p1, p2 = valid_pair[0], valid_pair[1]
+                            # 좌우 2분할(split_h) 안쪽 시선 법칙(Inward Gaze Rule): 왼쪽=right/front, 오른쪽=left/front (좌우 반전 금지, 위치만 스왑)
+                            lm_norm = str(sl.get("layout_mode") or sl.get("split_mode") or "").lower()
+                            if lm_norm in ("split_h", "lr", "vertical", "left_right"):
+                                g1 = str(p1.get("gaze_direction") or "front").lower()
+                                g2 = str(p2.get("gaze_direction") or "front").lower()
+                                if (g1 == "left" or g2 == "right") and (g2 in ("right", "front") and g1 in ("left", "front")):
+                                    p1, p2 = p2, p1
+                            _apply_photo(sl, p1)
+                            sl["photo_id"] = f"{p1['photo_id']}+{p2['photo_id']}"
+                            sl["image_paths"] = [p1["local_photo_path"], p2["local_photo_path"]]
+                            sl.pop("image_path", None)
+                            o1 = p1.get("outlet") or lead_outlet
+                            o2 = p2.get("outlet") or lead_outlet
+                            sl["photo_outlet"] = f"{o1}·{o2}" if o1 != o2 else o1
+                            sl["photo_credit"] = f"사진 {o1}·{o2}" if o1 != o2 else f"사진 {o1}"
+                            used_photo_ids.add(p1["photo_id"])
+                            used_photo_ids.add(p2["photo_id"])
+                            if p1.get("is_supporting_only"):
+                                sup_only_used += 1
+                            if p2.get("is_supporting_only"):
+                                sup_only_used += 1
+                        else:
+                            req_pid = str(sl.get("photo_id") or "").strip()
+                            chosen = photo_by_id.get(req_pid)
+                            if (
+                                not chosen
+                                or chosen.get("photo_id", "") in used_photo_ids
+                                or (chosen.get("is_supporting_only") and sup_only_used >= max_sup_only)
+                            ):
+                                chosen = next(
+                                    (
+                                        p for p in photo_slots
+                                        if p.get("photo_id", "") not in used_photo_ids
+                                        and not (p.get("is_supporting_only") and sup_only_used >= max_sup_only)
+                                    ),
+                                    None,
+                                )
+                            if chosen and not chosen.get("can_fullbleed_4x5", True):
+                                # 1.8x 초과 확대가 필요한 가로 컷은 다른 미사용 가로 컷과 split_v로 자동 페어링
+                                partner = next(
+                                    (
+                                        p for p in photo_slots
+                                        if p.get("photo_id", "") not in used_photo_ids
+                                        and p.get("photo_id", "") != chosen.get("photo_id", "")
+                                        and not (p.get("is_supporting_only") and sup_only_used >= max_sup_only)
+                                    ),
+                                    None,
+                                )
+                                if partner:
+                                    _apply_photo(sl, chosen)
+                                    sl["layout_mode"] = "split_v"
+                                    sl["split_mode"] = "split_v"
+                                    sl["photo_id"] = f"{chosen['photo_id']}+{partner['photo_id']}"
+                                    sl["photo_ids"] = [chosen["photo_id"], partner["photo_id"]]
+                                    sl["image_paths"] = [chosen["local_photo_path"], partner["local_photo_path"]]
+                                    sl.pop("image_path", None)
+                                    o1 = chosen.get("outlet") or lead_outlet
+                                    o2 = partner.get("outlet") or lead_outlet
+                                    sl["photo_outlet"] = f"{o1}·{o2}" if o1 != o2 else o1
+                                    sl["photo_credit"] = f"사진 {o1}·{o2}" if o1 != o2 else f"사진 {o1}"
+                                    used_photo_ids.add(chosen["photo_id"])
+                                    used_photo_ids.add(partner["photo_id"])
+                                    if chosen.get("is_supporting_only"):
+                                        sup_only_used += 1
+                                    if partner.get("is_supporting_only"):
+                                        sup_only_used += 1
+                                    continue
+                            if chosen:
+                                _apply_photo(sl, chosen)
+                                used_photo_ids.add(sl["photo_id"])
+                                if chosen.get("is_supporting_only"):
+                                    sup_only_used += 1
+                            else:
+                                sl["visual_mode"] = "typo_data_card"
 
             # press_photo 모드도 최종적으로 단일 기본 테마(magazine_fullbleed) + 표지/본문/엔딩 구조 강제
             _enforce_magazine_structure(bible, cards=cards)
