@@ -250,6 +250,28 @@ def run_preflight(bible_path: Path) -> bool:
     else:
         print("  [Gate 13] 1사진 1사용 잠금 및 표지 자격 검사: 통과")
 
+    # Gate 13-2: 3중 인물 본인 잠금장치 (photo_manifest.json Anchor 동일 인물 검증)
+    pm_path = bible_path.parent / "photo_manifest.json"
+    if pm_path.exists() and any(sl.get("visual_mode") == "press_photo" for sl in slides_sorted):
+        try:
+            pm_data = json.loads(pm_path.read_text(encoding="utf-8"))
+            mains = pm_data.get("main_protagonists") or []
+            if len(mains) == 1 and pm_data.get("anchor_photo_path"):
+                approved_by_pid = {str(a.get("photo_id")): a for a in (pm_data.get("approved") or [])}
+                anchor_err = []
+                for sl in slides_sorted:
+                    pids = sl.get("photo_ids") or ([sl.get("photo_id")] if sl.get("photo_id") else [])
+                    for pid in pids:
+                        ap_item = approved_by_pid.get(str(pid))
+                        if ap_item and ap_item.get("same_person_as_anchor") is False:
+                            anchor_err.append(f"카드 {sl.get('index')}({pid})")
+                if anchor_err:
+                    errors.append(f"[Gate 13-2] 기준 사진(Anchor) 타인 혼입 차단: {', '.join(anchor_err)}")
+                else:
+                    print(f"  [Gate 13-2] 기준 사진(Anchor) 동일 인물 잠금({mains[0]}): 통과")
+        except Exception:
+            pass
+
     # Gate 14: 편집국장 최종 팩트 검수 게이트 (필수 팩트/인용구 누락, 2번 카드 떡밥 회수, Alt-Text 사진 묘사 금지)
     try:
         from news_bible_builder import audit_editorial_quality

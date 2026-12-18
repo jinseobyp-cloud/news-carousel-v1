@@ -537,13 +537,431 @@ def _quarantine_photo(src_path: Path, rejected_dir: Path) -> str:
     return str(dst)
 
 
+def _fetch_anchor_reference_photo(
+    client,
+    protagonist: str,
+    other_people: List[str],
+    temp_dir: Path,
+) -> Path | None:
+    """기사 내 캡션 확인 단독 사진이 없을 때 '주인공 포토/프로필' 단독 보도기사에서 기준 사진(Anchor) 1장 확보."""
+    try:
+        from news_ingestor import _search_naver_news_urls, _extract_article_and_photo, _download_valid_press_photos
+    except Exception:
+        return None
+
+    queries = [f"{protagonist} 포토", f"{protagonist} 프로필"]
+    seen_u = set()
+    seen_h = set()
+    for q in queries:
+        urls = _search_naver_news_urls(q, max_urls=10)
+        for u in urls:
+            art = _extract_article_and_photo(u)
+            if not art.get("ok"):
+                continue
+            title_t = art.get("title") or ""
+            if protagonist not in title_t:
+                continue
+            if any(op in title_t for op in other_people):
+                continue
+            meta_map = art.get("photo_meta_map") or {}
+            good_cands = []
+            for cu in (art.get("photo_candidates") or []):
+                m = meta_map.get(cu) or {}
+                cap_s = f"{m.get('img_desc', '')} {m.get('alt', '')} {m.get('caption', '')}"
+                if protagonist in cap_s and not any(op in cap_s for op in other_people):
+                    good_cands.append(cu)
+            if not good_cands:
+                continue
+            saved = _download_valid_press_photos(
+                good_cands[:3], temp_dir, start_idx=90, seen_hashes=seen_h, seen_urls=seen_u, max_count=2, referer=u
+            )
+            for s in saved:
+                cand_p = Path(s["local_path"])
+                safe_tag = re.sub(r"[^0-9A-Za-z가-힣]+", "_", protagonist).strip("_") or "p"
+                anchor_p = temp_dir / f"anchor_ref_{safe_tag}.jpg"
+                try:
+                    verdict = _audit_single_image_with_gemini(client, cand_p, title_t, title_t, article_type="person_issue")
+                    if (
+                        verdict.get("is_relevant")
+                        and not verdict.get("is_collage")
+                        and not verdict.get("is_head_down_or_crown")
+                        and len(verdict.get("featured_people") or []) <= 1
+                        and int(verdict.get("cover_score", 0)) >= 7
+                    ):
+                        shutil.copy2(cand_p, anchor_p)
+                        try:
+                            cand_p.unlink()
+                        except OSError:
+                            pass
+                        print(f"  [Anchor 확보] 외부 단독 보도기사({art.get('outlet', '')})에서 '{protagonist}' 기준 사진 확정")
+                        return anchor_p
+                except Exception:
+                    continue
+    return None
+
+
+def _select_anchor_photo(
+    client,
+    passed_pool: List[dict],
+    protagonist: str,
+    other_people: List[str],
+    temp_dir: Path,
+) -> Tuple[Path | None, str]:
+    """
+    1단계 Anchor 확정:
+    HTML 캡션(img_desc/alt)과 기사 제목 모두에 주인공 이름이 명시되고 타인 이름이 없는
+    가장 선명한 단독 정면 컷 1장을 anchor_photo로 지정한다.
+    """
+    strict_cands = []
+    relaxed_cands = []
+    for it in passed_pool:
+        if it.get("is_collage") or it.get("is_head_down_or_crown"):
+            continue
+        f_people = it.get("featured_people") or []
+        if len(f_people) > 1:
+            continue
+        if f_people and not any(_person_matches(fp, protagonist) for fp in f_people):
+            continue
+        if f_people and any(_person_matches(fp, op) for fp in f_people for op in other_people):
+            continue
+        cap_str = f"{it.get('img_desc', '')} {it.get('alt', '')} {it.get('caption', '')}"
+        title_str = str(it.get("article_title") or "")
+        cap_has_main = protagonist in cap_str
+        cap_no_other = not any(op in cap_str for op in other_people)
+        title_has_main = protagonist in title_str
+        title_no_other = not any(op in title_str for op in other_people)
+
+        lp = Path(str(it.get("local_photo_path") or ""))
+        if not lp.exists():
+            continue
+        sharp = _measure_laplacian_sharpness(lp)
+        score_key = (
+            1 if title_no_other else 0,
+            1 if it.get("gaze_direction") == "front" else 0,
+            int(it.get("cover_score", 0)),
+            sharp,
+            int(it.get("width", 0)) * int(it.get("height", 0)),
+        )
+        if cap_has_main and cap_no_other and title_has_main:
+            strict_cands.append((score_key, it, lp))
+        elif title_has_main and title_no_other and int(it.get("cover_score", 0)) >= 8:
+            relaxed_cands.append((score_key, it, lp))
+
+    if strict_cands:
+        strict_cands.sort(key=lambda x: x[0], reverse=True)
+        _, win_it, win_lp = strict_cands[0]
+        print(f"  [Anchor 확정] 캡션+제목 본인 검증 완료 -> {win_lp.name} ({win_it.get('outlet', '')})")
+        return win_lp, "article_caption_verified"
+
+    ext_anchor = _fetch_anchor_reference_photo(client, protagonist, other_people, temp_dir)
+    if ext_anchor and ext_anchor.exists():
+        return ext_anchor, "external_photo_profile_search"
+
+    if relaxed_cands:
+        relaxed_cands.sort(key=lambda x: x[0], reverse=True)
+        _, win_it, win_lp = relaxed_cands[0]
+        print(f"  [Anchor 차선] 단독 제목+고화질 검증 -> {win_lp.name} ({win_it.get('outlet', '')})")
+        return win_lp, "solo_title_verified"
+
+    return None, "none"
+
+
+def _verify_pool_against_multi_anchors(
+    client,
+    anchors: List[Tuple[str, Path]],
+    main_protagonists: List[str],
+    passed_pool: List[dict],
+    work_dir: Path,
+    rejected_dir: Path,
+    rejected_records: List[dict],
+) -> List[dict]:
+    """
+    복수 주인공(2인 이상) 기사 전용 '제3자 혼입 원천 차단' 비교 모음판 일괄 대조:
+    - 각 주인공마다 개별 기준 사진(Anchor)을 비교 모음판 상단에 배치한다.
+    - 단독 컷: 사진 속 유일한 인물이 주인공 중 1명의 기준 사진과 일치(확신도 8점↑)해야 통과.
+    - 2인 이상 사진(커플/단체 컷): 사진 속에 등장하는 '모든 인물'이 main_protagonists의 기준 사진들과
+      일치(확신도 8점↑)해야만 통과시키며, 주인공 중 1명만 일치하고 제3자가 섞인 사진은 즉시 탈락시킨다.
+    """
+    from PIL import ImageDraw
+    from google.genai import types
+
+    if not anchors or not passed_pool:
+        return passed_pool
+
+    anchor_resolved_set = {str(p.resolve()) for _, p in anchors if p and p.exists()}
+    batch_size = max(1, 9 - len(anchors))
+    kept: List[dict] = []
+    protagonist_list_str = ", ".join(main_protagonists)
+
+    for b_idx in range(0, len(passed_pool), batch_size):
+        batch = passed_pool[b_idx : b_idx + batch_size]
+        cells: List[Tuple[str, Path]] = [(f"ANCHOR:{name}", p) for name, p in anchors] + [
+            (f"{i:02d}", Path(str(it["local_photo_path"]))) for i, it in enumerate(batch, 1)
+        ]
+        cell_w, cell_h = 420, 480
+        cols = min(3, len(cells))
+        rows = (len(cells) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * cell_w, rows * cell_h), (20, 22, 26))
+        sd = ImageDraw.Draw(sheet)
+
+        for idx_c, (label, img_p) in enumerate(cells):
+            r_i, c_i = divmod(idx_c, cols)
+            x0, y0 = c_i * cell_w, r_i * cell_h
+            is_anchor = label.startswith("ANCHOR:")
+            if is_anchor:
+                sd.rectangle([x0 + 2, y0 + 2, x0 + cell_w - 3, y0 + cell_h - 3], outline=(0, 220, 255), width=4)
+            try:
+                with Image.open(img_p) as cim:
+                    thumb = cim.convert("RGB")
+                    thumb.thumbnail((cell_w - 20, cell_h - 52), Image.Resampling.LANCZOS)
+                    tx = x0 + (cell_w - thumb.width) // 2
+                    ty = y0 + 38 + ((cell_h - 48) - thumb.height) // 2
+                    sheet.paste(thumb, (tx, ty))
+            except Exception:
+                pass
+            tag = f"[00-{idx_c + 1}] {label}" if is_anchor else f"[{label}] CANDIDATE"
+            bg_col = (0, 120, 160) if is_anchor else (15, 15, 20)
+            sd.rectangle([x0 + 8, y0 + 8, x0 + cell_w - 8, y0 + 34], fill=bg_col)
+            sd.text((x0 + 14, y0 + 14), tag, fill=(255, 255, 255))
+
+        sheet_path = work_dir / f"comparison_sheet_multi_{b_idx // batch_size + 1}.jpg"
+        sheet.save(sheet_path, quality=92)
+        sheet_bytes = sheet_path.read_bytes()
+
+        anchor_desc = "\n".join(f"- [00-{i}] **{name}** 기준 사진(100% 본인)" for i, (name, _) in enumerate(anchors, 1))
+        prompt = f"""당신은 복수 주인공 기사의 안면 식별 포렌식 감별사입니다.
+이 기사의 진짜 주인공은 다음 {len(main_protagonists)}명뿐입니다: [{protagonist_list_str}]
+첨부된 비교 모음판(Comparison Sheet) 상단의 기준 사진(ANCHOR)은 다음과 같습니다:
+{anchor_desc}
+
+[01]부터 [{len(batch):02d}]까지 각 후보 사진을 아래 절대 규칙에 따라 매우 엄격하게 판정하세요:
+1. **단독 컷(1명 등장)**: 사진 속 인물이 위 기준 사진의 주인공 중 1명과 눈·코·입·얼굴형이 완전히 일치(확신도 8~10점)할 때만 `all_people_are_protagonists: true`.
+2. **2인 이상 사진(커플·단체 컷)**:
+   - **"주인공 중 1명만 일치"하면 절대 통과시키지 마세요!**
+   - 사진 속에 보이는 **모든 인물(전원)**이 위 기준 사진의 주인공들({protagonist_list_str})과 물리적으로 일치(각각 확신도 8~10점)해야만 `all_people_are_protagonists: true, has_third_party: false`로 판정하세요.
+   - 주인공 1명과 **제3자(다른 배우·동료·관계자·일반인 등 기준 사진에 없는 인물)**가 단 1명이라도 함께 찍혀 있으면 예외 없이 `all_people_are_protagonists: false, has_third_party: true`로 판정하세요!
+3. 흐릿하거나 가려져 전원 동일인 확신이 없으면 `min_confidence`를 7 이하로 낮추고 `all_people_are_protagonists: false`로 판정하세요.
+
+JSON으로만 출력하세요:
+{{
+  "results": [
+    {{"index": 1, "all_people_are_protagonists": true, "has_third_party": false, "min_confidence": 9, "matched_protagonists": ["김선호", "고윤정"], "reason": "두 인물 모두 00-1, 00-2 기준 사진과 이목구비 완벽 일치"}},
+    {{"index": 2, "all_people_are_protagonists": false, "has_third_party": true, "min_confidence": 2, "matched_protagonists": ["고윤정"], "reason": "여성은 고윤정이나 함께 찍힌 남성 2명이 김선호 기준 사진과 다른 제3자"}}
+  ]
+}}"""
+        verdicts_by_idx = {}
+        for m_name in ("gemini-2.5-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"):
+            try:
+                resp = client.models.generate_content(
+                    model=m_name,
+                    contents=[types.Part.from_bytes(data=sheet_bytes, mime_type="image/jpeg"), prompt],
+                )
+                parsed = _extract_json_block(resp.text or "")
+                for row in (parsed.get("results") or []):
+                    idx_r = int(row.get("index") or 0)
+                    if 1 <= idx_r <= len(batch):
+                        verdicts_by_idx[idx_r] = {
+                            "all_ok": bool(row.get("all_people_are_protagonists", False)),
+                            "has_third_party": bool(row.get("has_third_party", False)),
+                            "min_confidence": int(row.get("min_confidence") or 1),
+                            "matched_protagonists": [str(x).strip() for x in (row.get("matched_protagonists") or [])],
+                            "reason": str(row.get("reason") or "").strip(),
+                        }
+                if verdicts_by_idx:
+                    break
+            except Exception:
+                continue
+
+        for i, it in enumerate(batch, 1):
+            lp = Path(str(it.get("local_photo_path") or ""))
+            if str(lp.resolve()) in anchor_resolved_set:
+                it["same_person_as_anchor"] = True
+                it["anchor_confidence"] = 10
+                kept.append(it)
+                continue
+            v = verdicts_by_idx.get(i)
+            if v is None:
+                q_path = _quarantine_photo(lp, rejected_dir)
+                rejected_records.append({
+                    "original_filename": lp.name,
+                    "outlet": it.get("outlet", ""),
+                    "reason": "복수 주인공 기준 사진(Anchor) 대조 응답 누락으로 보수적 탈락",
+                    "quarantine_path": q_path,
+                    "scene_desc": it.get("scene_desc", ""),
+                })
+                print(f"    -> [복수 Anchor 대조 탈락] {lp.name} | 응답 누락")
+                continue
+
+            all_ok = v["all_ok"]
+            has_third = v["has_third_party"]
+            conf = v["min_confidence"]
+            it["same_person_as_anchor"] = (all_ok and not has_third)
+            it["anchor_confidence"] = conf
+            it["anchor_reason"] = v["reason"]
+
+            if not all_ok or has_third or conf < 8:
+                q_path = _quarantine_photo(lp, rejected_dir)
+                reason = f"복수 주인공 제3자 혼입/불일치 탈락 (all_ok={all_ok}, third_party={has_third}, conf={conf}/10): {v['reason']}"
+                rejected_records.append({
+                    "original_filename": lp.name,
+                    "outlet": it.get("outlet", ""),
+                    "reason": reason,
+                    "quarantine_path": q_path,
+                    "scene_desc": it.get("scene_desc", ""),
+                })
+                print(f"    -> [복수 Anchor 대조 탈락] {lp.name} | third_party={has_third}, conf={conf}/10 | {v['reason']}")
+            else:
+                kept.append(it)
+                print(f"    -> [복수 Anchor 대조 통과] {lp.name} | conf={conf}/10 | {v['reason']}")
+    return kept
+
+
+def _verify_pool_against_anchor(
+    client,
+    anchor_path: Path,
+    protagonist: str,
+    passed_pool: List[dict],
+    work_dir: Path,
+    rejected_dir: Path,
+    rejected_records: List[dict],
+    strict_single_protagonist: bool = True,
+) -> List[dict]:
+    """
+    2단계: anchor_photo를 맨 왼쪽 [00] 기준에 두고 나머지 후보를 번호 붙여 비교 모음판(Comparison Sheet)으로 만든 뒤
+    Gemini Vision으로 눈·코·입·얼굴형·광대·치아 등 물리적 동일 인물 여부를 일괄 대조한다.
+    """
+    from PIL import ImageDraw
+    from google.genai import types
+
+    if not anchor_path or not anchor_path.exists() or not passed_pool:
+        return passed_pool
+
+    batch_size = 8
+    kept: List[dict] = []
+    anchor_resolved = str(anchor_path.resolve())
+
+    for b_idx in range(0, len(passed_pool), batch_size):
+        batch = passed_pool[b_idx : b_idx + batch_size]
+        # [00] Anchor + [01..len(batch)] 후보
+        cells = [("ANCHOR", anchor_path)] + [(f"{i:02d}", Path(str(it["local_photo_path"]))) for i, it in enumerate(batch, 1)]
+        cell_w, cell_h = 420, 480
+        cols = min(3, len(cells))
+        rows = (len(cells) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * cell_w, rows * cell_h), (20, 22, 26))
+        sd = ImageDraw.Draw(sheet)
+
+        for idx_c, (label, img_p) in enumerate(cells):
+            r_i, c_i = divmod(idx_c, cols)
+            x0, y0 = c_i * cell_w, r_i * cell_h
+            if idx_c == 0:
+                sd.rectangle([x0 + 2, y0 + 2, x0 + cell_w - 3, y0 + cell_h - 3], outline=(0, 220, 255), width=4)
+            try:
+                with Image.open(img_p) as cim:
+                    thumb = cim.convert("RGB")
+                    thumb.thumbnail((cell_w - 20, cell_h - 52), Image.Resampling.LANCZOS)
+                    tx = x0 + (cell_w - thumb.width) // 2
+                    ty = y0 + 38 + ((cell_h - 48) - thumb.height) // 2
+                    sheet.paste(thumb, (tx, ty))
+            except Exception:
+                pass
+            tag = f"[00] ANCHOR ({protagonist})" if idx_c == 0 else f"[{label}] CANDIDATE"
+            bg_col = (0, 120, 160) if idx_c == 0 else (15, 15, 20)
+            sd.rectangle([x0 + 8, y0 + 8, x0 + cell_w - 8, y0 + 34], fill=bg_col)
+            sd.text((x0 + 14, y0 + 14), tag, fill=(255, 255, 255))
+
+        sheet_path = work_dir / f"comparison_sheet_{b_idx // batch_size + 1}.jpg"
+        sheet.save(sheet_path, quality=92)
+        sheet_bytes = sheet_path.read_bytes()
+
+        prompt = f"""당신은 안면 식별 전문 포렌식 감별사입니다.
+첨부된 비교 모음판(Comparison Sheet)의 맨 왼쪽 위 **[00] ANCHOR** 사진 속 인물('{protagonist}')이 절대적인 기준(100% 본인)입니다.
+[01]부터 [{len(batch):02d}]까지 각 후보 사진 속 인물이 **[00] 기준 사진 속 인물과 눈·눈썹·코끝·콧볼·입술·치아·광대뼈·턱선·얼굴형 등 이목구비상 물리적으로 완전히 같은 사람(`same_person_as_anchor`)인지** 매우 엄격하게 대조 판정하세요.
+
+주의:
+- 한국 여배우·연예인은 헤어스타일이나 메이크업이 비슷해 보여도 이목구비(눈매, 코 길이, 광대, 하관)가 다르면 완전히 다른 사람입니다.
+- 조금이라도 다른 사람 같거나(예: 다른 순위 배우), 얼굴이 너무 흐릿해 동일인 확신이 서지 않으면 무조건 `same_person_as_anchor: false` 또는 `anchor_confidence: 1~7`로 판정하세요.
+- `anchor_confidence`: 8~10점은 이목구비가 물리적으로 100% 동일 인물임이 확실할 때만 부여하세요.
+
+JSON으로만 출력하세요:
+{{
+  "results": [
+    {{"index": 1, "same_person_as_anchor": true, "anchor_confidence": 9, "reason": "눈매·코·하관이 00번 기준 사진과 완전히 동일"}},
+    {{"index": 2, "same_person_as_anchor": false, "anchor_confidence": 2, "reason": "얼굴형과 눈매·광대 구조가 00번과 다른 인물"}}
+  ]
+}}"""
+        verdicts_by_idx = {}
+        for m_name in ("gemini-2.5-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"):
+            try:
+                resp = client.models.generate_content(
+                    model=m_name,
+                    contents=[types.Part.from_bytes(data=sheet_bytes, mime_type="image/jpeg"), prompt],
+                )
+                parsed = _extract_json_block(resp.text or "")
+                for row in (parsed.get("results") or []):
+                    idx_r = int(row.get("index") or 0)
+                    if 1 <= idx_r <= len(batch):
+                        verdicts_by_idx[idx_r] = {
+                            "same_person_as_anchor": bool(row.get("same_person_as_anchor", False)),
+                            "anchor_confidence": int(row.get("anchor_confidence") or 1),
+                            "reason": str(row.get("reason") or "").strip(),
+                        }
+                if verdicts_by_idx:
+                    break
+            except Exception:
+                continue
+
+        for i, it in enumerate(batch, 1):
+            lp = Path(str(it.get("local_photo_path") or ""))
+            if str(lp.resolve()) == anchor_resolved:
+                it["same_person_as_anchor"] = True
+                it["anchor_confidence"] = 10
+                kept.append(it)
+                continue
+            v = verdicts_by_idx.get(i)
+            if v is None:
+                # 대조 응답 누락 시 보수적 유지(단독 기사가 아닐 때만) 또는 탈락
+                if strict_single_protagonist:
+                    q_path = _quarantine_photo(lp, rejected_dir)
+                    rejected_records.append({
+                        "original_filename": lp.name,
+                        "outlet": it.get("outlet", ""),
+                        "reason": "기준 사진(Anchor) 대조 응답 누락으로 보수적 탈락",
+                        "quarantine_path": q_path,
+                        "scene_desc": it.get("scene_desc", ""),
+                    })
+                    print(f"    -> [Anchor 대조 탈락] {lp.name} | 응답 누락")
+                else:
+                    kept.append(it)
+                continue
+
+            same = v["same_person_as_anchor"]
+            conf = v["anchor_confidence"]
+            it["same_person_as_anchor"] = same
+            it["anchor_confidence"] = conf
+            it["anchor_reason"] = v["reason"]
+
+            if strict_single_protagonist and (not same or conf < 8):
+                q_path = _quarantine_photo(lp, rejected_dir)
+                reason = f"기준 사진(Anchor) 동일 인물 대조 탈락 (same={same}, 확신도={conf}/10): {v['reason']}"
+                rejected_records.append({
+                    "original_filename": lp.name,
+                    "outlet": it.get("outlet", ""),
+                    "reason": reason,
+                    "quarantine_path": q_path,
+                    "scene_desc": it.get("scene_desc", ""),
+                })
+                print(f"    -> [Anchor 대조 탈락] {lp.name} | same={same}, conf={conf}/10 | {v['reason']}")
+            else:
+                kept.append(it)
+                print(f"    -> [Anchor 대조 통과] {lp.name} | same={same}, conf={conf}/10 | {v['reason']}")
+    return kept
+
+
 def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
     raw = json.loads(raw_path.read_text(encoding="utf-8"))
     work_dir = raw_path.parent
     temp_dir = work_dir / "temp_press_photos"
     rejected_dir = work_dir / "rejected_photos"
-    if rejected_dir.exists():
-        shutil.rmtree(rejected_dir, ignore_errors=True)
     rejected_dir.mkdir(parents=True, exist_ok=True)
 
     press_photos = raw.get("press_photos") or []
@@ -551,13 +969,46 @@ def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
     facts_list = raw.get("facts") or []
     summary_facts = "\n".join(str(x) for x in facts_list[:6]) + "\n" + str(raw.get("source_excerpt") or "")[:900]
 
+    # photo_meta.json 로드 (HTML 캡션·alt·직전/직후 문단·사전 하드컷 이력)
+    photo_meta_path = work_dir / "photo_meta.json"
+    photo_meta_by_file = {}
+    pre_rejected_records: List[dict] = []
+    meta_mains: List[str] = list(raw.get("main_protagonists") or [])
+    meta_others: List[str] = list(raw.get("other_mentioned_people") or [])
+    if photo_meta_path.exists():
+        try:
+            pm_doc = json.loads(photo_meta_path.read_text(encoding="utf-8"))
+            if not meta_mains and pm_doc.get("main_protagonists"):
+                meta_mains = list(pm_doc["main_protagonists"])
+            if not meta_others and pm_doc.get("other_mentioned_people"):
+                meta_others = list(pm_doc["other_mentioned_people"])
+            for pm in (pm_doc.get("photos") or []):
+                fn = str(pm.get("filename") or "")
+                if fn:
+                    photo_meta_by_file[fn] = pm
+                if pm.get("caption_hard_cut"):
+                    pre_rejected_records.append({
+                        "original_filename": fn,
+                        "outlet": pm.get("outlet", ""),
+                        "reason": pm.get("caption_rejection_reason") or "HTML 캡션·alt 타인 이름표 하드컷",
+                        "quarantine_path": pm.get("quarantine_path", ""),
+                        "scene_desc": pm.get("caption", ""),
+                    })
+        except Exception:
+            pass
+
     client = _get_gemini_client()
     main_protagonists, supporting_people, article_type = _extract_protagonists_and_supporting(client, topic, summary_facts)
-    print(f"  [인물/유형 잠금] 유형={article_type} | 진짜 주인공: {main_protagonists or ['(미지정)']} | 게스트/조연: {supporting_people or ['(없음)']}")
+    if meta_mains:
+        main_protagonists = meta_mains
+    for op in meta_others:
+        if op not in supporting_people and op not in main_protagonists:
+            supporting_people.append(op)
+    print(f"  [인물/유형 잠금] 유형={article_type} | 진짜 주인공: {main_protagonists or ['(미지정)']} | 게스트/조연·타인: {supporting_people or ['(없음)']}")
 
     # 1단계: OpenCV 경계선 검출로 다단 합성이미지 자동 분리
     expanded_candidates: List[dict] = []
-    rejected_records: List[dict] = []
+    rejected_records: List[dict] = list(pre_rejected_records)
 
     print(f"  [감별 1/3] 후보 사진 {len(press_photos)}장 합성 여부 검사 및 분리 중...")
     for item in press_photos:
@@ -704,71 +1155,55 @@ def audit_photos(raw_path: Path, out_path: Path | None = None) -> dict:
         bt_flag = " | 하단글씨O" if verdict["has_bottom_text"] else ""
         print(f"    -> [판독] {p.name} | 표지={verdict['cover_score']} | 물증={verdict['evidence_score']}{bt_flag} | 그룹={verdict['duplicate_group']} | {verdict['scene_desc']}")
 
-    # 2-2단계: 단독 주인공 기사일 때 기준 사진(Anchor) 대비 타인 인물 사진 원천 차단
-    if len(main_protagonists) == 1 and passed_pool:
-        solo_name = main_protagonists[0]
-        anchor_cands = [
-            it for it in passed_pool
-            if it.get("cover_eligible")
-            and not it.get("is_head_down_or_crown")
-            and any(_person_matches(fp, solo_name) for fp in (it.get("featured_people") or []))
-        ]
-        if anchor_cands:
-            anchor_cands.sort(
-                key=lambda x: (
-                    1 if len(x.get("featured_people") or []) == 1 else 0,
-                    int(x.get("cover_score", 0)),
-                    int(x.get("width", 0)) * int(x.get("height", 0)),
-                ),
-                reverse=True,
+    # 2.5단계: 주인공 기준 사진(Anchor Photo) 확정 + 비교 모음판(Comparison Sheet) 동일 인물 일괄 대조
+    anchor_path = None
+    anchor_source = "none"
+    if main_protagonists and passed_pool:
+        if len(main_protagonists) >= 2:
+            multi_anchors: List[Tuple[str, Path]] = []
+            anchor_sources: List[str] = []
+            for prot in main_protagonists:
+                other_for_prot = [o for o in (meta_others + supporting_people + main_protagonists) if o != prot]
+                print(f"  [감별 2-2] 복수 주인공 '{prot}' 개별 기준 사진(Anchor) 확보 중...")
+                ap, asrc = _select_anchor_photo(client, passed_pool, prot, other_for_prot, temp_dir)
+                if ap and ap.exists():
+                    multi_anchors.append((prot, ap))
+                    anchor_sources.append(f"{prot}:{asrc}")
+                    if anchor_path is None:
+                        anchor_path = ap
+                else:
+                    print(f"  [경고] '{prot}' 개별 기준 사진(Anchor)을 확보하지 못했습니다.")
+            anchor_source = ",".join(anchor_sources) if anchor_sources else "none"
+            if multi_anchors:
+                passed_pool = _verify_pool_against_multi_anchors(
+                    client,
+                    multi_anchors,
+                    main_protagonists,
+                    passed_pool,
+                    work_dir,
+                    rejected_dir,
+                    rejected_records,
+                )
+        else:
+            primary_protagonist = main_protagonists[0]
+            other_people_pool = [o for o in (meta_others + supporting_people) if o not in main_protagonists]
+            print(f"  [감별 2-2] '{primary_protagonist}' 기준 사진(Anchor) 확정 및 동일 인물 일괄 대조 중...")
+            anchor_path, anchor_source = _select_anchor_photo(
+                client, passed_pool, primary_protagonist, other_people_pool, temp_dir
             )
-            anchor_item = anchor_cands[0]
-            anchor_path = Path(str(anchor_item.get("local_photo_path") or ""))
-            verified_pool: List[dict] = []
-            for it in passed_pool:
-                ip = Path(str(it.get("local_photo_path") or ""))
-                f_people = [fp for fp in (it.get("featured_people") or []) if fp]
-                if not f_people:
-                    # 사람 얼굴이 없는 매장 전경·제품·음식·자료 화면은 허용
-                    it["same_person_as_anchor"] = True
-                    it["anchor_confidence"] = 10
-                    verified_pool.append(it)
-                    continue
-                if ip == anchor_path:
-                    it["same_person_as_anchor"] = True
-                    it["anchor_confidence"] = 10
-                    verified_pool.append(it)
-                    continue
-                # 주인공 외 타인 단독 컷은 즉시 탈락
-                if not any(_person_matches(fp, solo_name) for fp in f_people):
-                    q_path = _quarantine_photo(ip, rejected_dir)
-                    reason = f"단독 주인공('{solo_name}') 외 타인 인물 사진 원천 차단 ({', '.join(f_people)})"
-                    rejected_records.append({
-                        "original_filename": ip.name,
-                        "outlet": it.get("outlet", ""),
-                        "reason": reason,
-                        "quarantine_path": q_path,
-                        "scene_desc": it.get("scene_desc", ""),
-                    })
-                    print(f"    -> [타인 인물 탈락] {ip.name} | {reason}")
-                    continue
-                same, a_conf, a_reason = _verify_same_person_as_anchor(client, anchor_path, ip, solo_name)
-                it["same_person_as_anchor"] = same
-                it["anchor_confidence"] = a_conf
-                if (not same) or a_conf < 8:
-                    q_path = _quarantine_photo(ip, rejected_dir)
-                    reason = f"기준 사진(Anchor)과 동일 인물 불일치(same={same}, conf={a_conf}/10): {a_reason}"
-                    rejected_records.append({
-                        "original_filename": ip.name,
-                        "outlet": it.get("outlet", ""),
-                        "reason": reason,
-                        "quarantine_path": q_path,
-                        "scene_desc": it.get("scene_desc", ""),
-                    })
-                    print(f"    -> [Anchor 불일치 탈락] {ip.name} | {reason}")
-                    continue
-                verified_pool.append(it)
-            passed_pool = verified_pool
+            if anchor_path and anchor_path.exists():
+                passed_pool = _verify_pool_against_anchor(
+                    client,
+                    anchor_path,
+                    primary_protagonist,
+                    passed_pool,
+                    work_dir,
+                    rejected_dir,
+                    rejected_records,
+                    strict_single_protagonist=True,
+                )
+            else:
+                print(f"  [안내] '{primary_protagonist}' 기준 사진(Anchor)을 확보하지 못해 개별 판독으로 진행합니다.")
 
     def _winner_sort_key(x: dict):
         # 하단 원문 글씨가 없는 깨끗한 컷 최우선 -> 해상도 -> 표지점수
@@ -1080,6 +1515,8 @@ JSON으로만 출력하세요:
         "article_type": article_type,
         "main_protagonists": main_protagonists,
         "supporting_people": supporting_people,
+        "anchor_photo_path": str(anchor_path) if anchor_path else "",
+        "anchor_source": anchor_source,
         "approved_count": len(approved),
         "rejected_count": len(rejected_records),
         "cover_qualified_count": len(cover_qualified),

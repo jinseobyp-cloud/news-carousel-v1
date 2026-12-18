@@ -6,14 +6,15 @@ magazine_fullbleed_renderer.py — news-carousel-v1 풀블리드 매거진형 �
 레이아웃:
   - magazine_cover  (1장 표지): 풀블리드 배경 + 하단 55~100% 선형 그라데이션 + wordmark_badge.png
                                 + Pretendard ExtraBold 2줄 제목(그림자) + 하단 대칭 바(y=1265)
-  - magazine_body   (중간 본문): 우측 상단 ©출처 + 하단 좌측 Bold(44) 제목 + 같은 줄 SemiBold(26) 보조정보
-                                + Light(30) 3줄 본문(#EAEAEF) + 하단 중앙 미니 심볼(y=1295)
+  - magazine_body   (중간 본문): 우측 상단 ©출처 + 하단 좌측(x=78) Bold(39, #FFFFFF) 소제목
+                                + Light(28, #F2F2F5, 1.58 줄간격) 본문 + 하단 정중앙 미니 로고(36x36, 65%, y=1295)
   - magazine_ending (마지막 엔딩): 표지 배경 블러+다크 + 정중앙 대형 워드마크 + Light(34) 2줄 인사말
                                 + 출처 요약 + 하단 대칭 바(y=1265, 수미상관)
 공통:
   - 비교 이미지 2장이 들어오면 좌우 50:50 세로 분할 콜라주로 자동 합성
 """
 
+import math
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -25,11 +26,19 @@ import logo_generator
 from profile_loader import get_profile_logo_path, load_local_profile
 
 CARD_W, CARD_H = 1080, 1350
+COVER_FONT_SIZE = 90
+COVER_MIN_FONT_SIZE = 82
+COVER_LINE_HEIGHT = 1.22
+BODY_TITLE_FONT_SIZE = 50
+BODY_TEXT_FONT_SIZE = 35
+BODY_LINE_HEIGHT = 1.48
+BODY_TITLE_GAP = 22
+_FONT_CHECK_LOGGED = False
 SKILL_DIR = Path(__file__).resolve().parent.parent
 FONTS_DIR = SKILL_DIR / "assets" / "fonts"
 
 WHITE = (255, 255, 255, 255)
-BODY_COL = (234, 234, 239, 255)       # #EAEAEF
+BODY_COL = (242, 242, 245, 255)       # #F2F2F5
 MUTED_WHITE = (255, 255, 255, 195)
 META_WHITE = (234, 234, 239, 215)
 SYM_LINE_COL = (255, 255, 255, 135)
@@ -54,8 +63,8 @@ def _strip_markup(text: str) -> str:
     return text
 
 
-def _load_pretendard(weight: str, size: int) -> ImageFont.FreeTypeFont:
-    """assets/fonts/ 내 Pretendard 정적 OTF를 우선 로드."""
+def _resolve_pretendard_path(weight: str) -> Optional[Path]:
+    """assets/fonts/ 내 Pretendard 정적 OTF 경로를 반환."""
     candidates = [
         FONTS_DIR / f"Pretendard-{weight}.otf",
         FONTS_DIR / "Pretendard-Bold.otf" if weight in ("ExtraBold", "Bold", "SemiBold") else FONTS_DIR / "Pretendard-Regular.otf",
@@ -63,8 +72,34 @@ def _load_pretendard(weight: str, size: int) -> ImageFont.FreeTypeFont:
     ]
     for p in candidates:
         if p.exists():
-            return ImageFont.truetype(str(p), size)
+            return p
+    return None
+
+
+def _load_pretendard(weight: str, size: int) -> ImageFont.FreeTypeFont:
+    """assets/fonts/ 내 Pretendard 정적 OTF를 우선 로드."""
+    p = _resolve_pretendard_path(weight)
+    if p is not None:
+        return ImageFont.truetype(str(p), size)
     return ImageFont.load_default()
+
+
+def log_font_check(force: bool = False) -> None:
+    """실제 적용되는 폰트 크기와 파일명을 터미널에 1회 출력."""
+    global _FONT_CHECK_LOGGED
+    if _FONT_CHECK_LOGGED and not force:
+        return
+    _FONT_CHECK_LOGGED = True
+    p_cov = _resolve_pretendard_path("ExtraBold")
+    p_tit = _resolve_pretendard_path("ExtraBold")
+    p_bod = _resolve_pretendard_path("Regular")
+    cov_name = p_cov.name if p_cov else "default"
+    tit_name = p_tit.name if p_tit else "default"
+    bod_name = p_bod.name if p_bod else "default"
+    print(
+        f"[FONT CHECK] 표지={COVER_FONT_SIZE}px, 본문제목={BODY_TITLE_FONT_SIZE}px, "
+        f"본문={BODY_TEXT_FONT_SIZE}px ({cov_name} / {tit_name} / {bod_name})"
+    )
 
 
 def _fit_cover(img: Image.Image, tw: int, th: int) -> Image.Image:
@@ -471,31 +506,37 @@ def _render_cover(
     bg, _, _ = _load_slide_background_with_mode(
         slide, base_dir, fallback_idx=0, card_w=CARD_W, card_h=CARD_H
     )
-    canvas = _apply_bottom_gradient(bg, start_ratio=0.58, max_alpha=225)
-    canvas = _apply_subtle_top_scrim(canvas, height=130, max_alpha=90)
-    draw = ImageDraw.Draw(canvas)
 
     pad_x = 70
-    max_w = CARD_W - pad_x * 2
+    max_w = CARD_W - pad_x * 2  # x: 70 ~ 1010px (940px)
 
-    # 우측 상단 사진 출처 표기
-    _draw_top_right_credit(canvas, slide)
-
-    # 제목 (Pretendard ExtraBold)
+    # 제목 (Pretendard ExtraBold) — 90px 고정 (자동 축소 없음, 어절 단위 최대 3줄 줄바꿈)
+    measure_draw = ImageDraw.Draw(bg)
     title_text = _strip_markup(slide.get("headline") or bible.get("title") or "")
-    f_title = _load_pretendard("ExtraBold", 74)
-    lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
-    for sz in (66, 58, 50):
-        if lines and lines[-1].endswith("…"):
-            f_title = _load_pretendard("ExtraBold", sz)
-            lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=3 if sz <= 58 else 2)
+    f_title = _load_pretendard("ExtraBold", COVER_FONT_SIZE)
+    lines = _wrap_lines(measure_draw, title_text, f_title, max_w, max_lines=3)
 
-    line_step = int(round(f_title.size * 1.24))
+    line_step = int(round(f_title.size * COVER_LINE_HEIGHT))
     title_block_h = len(lines) * line_step - (line_step - f_title.size)
 
     footer_y = 1265
     title_bottom = 1170
     title_top = title_bottom - title_block_h
+
+    # 제목이 3줄 이상일 경우 하단 어두운 그라데이션을 위로 자동 확장하여 가독성 유지
+    if len(lines) >= 3:
+        desired_start_y = title_top - 240
+        grad_start_ratio = min(0.58, max(0.38, desired_start_y / CARD_H))
+        grad_max_alpha = 230
+    else:
+        grad_start_ratio = 0.55
+        grad_max_alpha = 225
+
+    canvas = _apply_bottom_gradient(bg, start_ratio=grad_start_ratio, max_alpha=grad_max_alpha)
+    canvas = _apply_subtle_top_scrim(canvas, height=130, max_alpha=90)
+
+    # 우측 상단 사진 출처 표기
+    _draw_top_right_credit(canvas, slide)
 
     cy = title_top
     for ln in lines:
@@ -518,23 +559,13 @@ def _render_body(
     card_w: int = CARD_W,
     card_h: int = CARD_H,
 ) -> Image.Image:
-    """중간 본문 카드 (magazine_body, 1080x1350 4:5 고정) — 좌상단 원형 로고 + 우상단 ©출처 + 하단 소제목/본문 + 하단 중앙 로고."""
+    """중간 본문 카드 (magazine_body / image_only, 1080x1350 4:5 고정) — 글씨가 없으면 무그라데이션 순수 사진 출력."""
     bg, _, _ = _load_slide_background_with_mode(
         slide, base_dir, fallback_idx=idx, card_w=CARD_W, card_h=CARD_H
     )
-    canvas = _apply_bottom_gradient(bg, start_ratio=0.58, max_alpha=225)
-    canvas = _apply_subtle_top_scrim(canvas, height=130, max_alpha=85)
-    draw = ImageDraw.Draw(canvas)
-
-    # 좌측 상단 공식 원형 채널 로고
-    _paste_logo_scaled(canvas, mg_path, target_h=50, pos=(60, 34), opacity=0.95)
-    _draw_top_right_credit(canvas, slide)
-
-    pad_x = 75
-    max_w = CARD_W - pad_x * 2
 
     raw_hl = _strip_markup(slide.get("headline") or "").strip()
-    raw_sub = _strip_markup(slide.get("subtext") or "").strip()
+    raw_sub = _strip_markup(slide.get("subtext") or slide.get("body") or "").strip()
     if not raw_sub and "\n" in raw_hl:
         parts = [p.strip() for p in raw_hl.split("\n") if p.strip()]
         if len(parts) >= 2:
@@ -547,79 +578,61 @@ def _render_body(
             raw_sub = rest_s.strip()
 
     title_text = " ".join(raw_hl.split())
-    meta_text = " ".join(_strip_markup(slide.get("hero_stat") or slide.get("kicker") or slide.get("date_label") or "").split())
-
-    f_title = _load_pretendard("Bold", 44)
-    f_meta = _load_pretendard("SemiBold", 26)
-    f_body = _load_pretendard("Light", 30)
-    body_max_lines = 3
-    title_shrink = (38, 34)
-    body_shrink = 27
-
     body_text = " ".join(raw_sub.split())
-    body_lines = _wrap_lines(draw, body_text, f_body, max_w, max_lines=body_max_lines) if body_text else []
-    if body_lines and body_lines[-1].endswith("…"):
-        f_body = _load_pretendard("Light", body_shrink)
-        body_lines = _wrap_lines(draw, body_text, f_body, max_w, max_lines=body_max_lines + 1)
-    body_step = int(round(f_body.size * 1.44))
+
+    # 글씨 없는 순수 사진 카드(Photo-Only): 하단 그라데이션 및 하단 로고 모두 생략하고 원본 사진 유지 (우측 상단 ©출처만 유지)
+    if not title_text and not body_text:
+        canvas = bg.convert("RGBA")
+        _draw_top_right_credit(canvas, slide)
+        return canvas.convert("RGB")
+
+    pad_x = 70
+    max_w = 940  # x: 70 ~ 1010px
+
+    # 본문 소제목(ExtraBold 50px) & 본문(Regular 35px) 영구 고정 — 자동 축소 금지, 하단 밀착
+    f_title = _load_pretendard("ExtraBold", BODY_TITLE_FONT_SIZE)
+    f_body = _load_pretendard("Regular", BODY_TEXT_FONT_SIZE)
+    measure_draw = ImageDraw.Draw(bg)
+
+    body_lines = _wrap_lines(measure_draw, body_text, f_body, max_w, max_lines=None) if body_text else []
+    body_step = int(round(f_body.size * BODY_LINE_HEIGHT))
     body_block_h = len(body_lines) * body_step - (body_step - f_body.size) if body_lines else 0
 
-    title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
-    if title_lines and title_lines[-1].endswith("…"):
-        f_title = _load_pretendard("Bold", title_shrink[0])
-        title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=2)
-    if title_lines and title_lines[-1].endswith("…"):
-        f_title = _load_pretendard("Bold", title_shrink[1])
-        title_lines = _wrap_lines(draw, title_text, f_title, max_w, max_lines=3)
+    title_lines = _wrap_lines(measure_draw, title_text, f_title, max_w, max_lines=None) if title_text else []
     title_step = int(round(f_title.size * 1.26))
     title_block_h = len(title_lines) * title_step - (title_step - f_title.size) if title_lines else 0
 
     mini_y = 1295
-    body_bottom = 1218
+    body_bottom = 1230
     body_top = body_bottom - body_block_h
-    title_y = (body_top - 18 - title_block_h) if body_lines else (body_bottom - title_block_h - 10)
+    title_y = (body_top - BODY_TITLE_GAP - title_block_h) if body_lines else (body_bottom - title_block_h - 10)
 
-    # 에디토리얼 라벨 (예: 01 · ISSUE, 02 · CRISIS) — 소제목 바로 위 고급 잡지 라벨
-    ed_label = str(slide.get("editorial_label") or "").strip()
-    if not ed_label and slide.get("number"):
-        ed_label = f"{str(slide.get('number')).zfill(2)} · STORY"
-    if ed_label:
-        f_ed = _load_pretendard("SemiBold", 17)
-        ed_y = title_y - 26
-        _draw_spaced_text(
-            canvas,
-            (pad_x, ed_y),
-            ed_label.upper(),
-            f_ed,
-            (215, 222, 235, 235),
-            letter_spacing=3,
-            shadow=True,
-        )
+    desired_start_y = title_y - 240
+    grad_start_ratio = min(0.50, max(0.25, desired_start_y / CARD_H))
+    canvas = _apply_bottom_gradient(bg, start_ratio=grad_start_ratio, max_alpha=235)
+    canvas = _apply_subtle_top_scrim(canvas, height=130, max_alpha=85)
+
+    # 좌측 상단 로고는 넣지 않고 우측 상단 출처 표기만 유지
+    _draw_top_right_credit(canvas, slide)
 
     ty = title_y
     for tln in title_lines:
-        _draw_shadow_text(canvas, (pad_x, ty), tln, f_title, WHITE, shadow_offset=(0, 3), shadow_blur=8, shadow_alpha=185)
+        _draw_shadow_text(canvas, (pad_x, ty), tln, f_title, WHITE, shadow_offset=(0, 2), shadow_blur=8, shadow_alpha=135)
         ty += title_step
-
-    if meta_text and len(title_lines) == 1:
-        tw = draw.textlength(title_lines[0], font=f_title)
-        meta_x = pad_x + tw + 16
-        meta_y = title_y + (f_title.size - f_meta.size) - 1
-        if meta_x + draw.textlength(meta_text, font=f_meta) <= card_w - pad_x:
-            _draw_shadow_text(canvas, (meta_x, meta_y), meta_text, f_meta, META_WHITE, shadow_offset=(0, 2), shadow_blur=6, shadow_alpha=165)
 
     cy = body_top
     for ln in body_lines:
-        _draw_shadow_text(canvas, (pad_x, cy), ln, f_body, BODY_COL, shadow_offset=(0, 2), shadow_blur=7, shadow_alpha=175)
+        _draw_shadow_text(canvas, (pad_x, cy), ln, f_body, BODY_COL, shadow_offset=(0, 2), shadow_blur=6, shadow_alpha=125)
         cy += body_step
 
-    mini_h = 44
+    mini_sz = 36
     _paste_logo_scaled(
         canvas,
         mg_path,
-        target_h=mini_h,
-        pos=(CARD_W // 2 - mini_h // 2, mini_y - mini_h // 2),
-        opacity=0.95,
+        target_w=mini_sz,
+        target_h=mini_sz,
+        pos=(CARD_W // 2 - mini_sz // 2, mini_y - mini_sz // 2),
+        opacity=0.65,
     )
 
     return canvas.convert("RGB")
@@ -799,6 +812,7 @@ def render_magazine_fullbleed_slide(
     layout 지정값이 없어도 index와 total_slides에 따라 자동으로
     1장=magazine_cover, 마지막 장(2장 이상)=magazine_ending, 중간=magazine_body로 결정합니다.
     """
+    log_font_check()
     cfg = logo_generator.load_channel_config()
     render_cfg = bible.get("render", {})
     wm_path, mg_path = logo_generator.ensure_logos(

@@ -541,8 +541,12 @@ def main():
     for idx, sl in enumerate(slides, 1):
         is_ending = (total >= 2 and idx == total)
         if not is_ending:
-            pid = str(sl.get("photo_id") or "").strip()
-            if pid:
+            pids_to_check = []
+            if isinstance(sl.get("photo_ids"), list) and sl["photo_ids"]:
+                pids_to_check.extend(str(p).strip() for p in sl["photo_ids"] if str(p).strip())
+            elif sl.get("photo_id"):
+                pids_to_check.append(str(sl["photo_id"]).strip())
+            for pid in pids_to_check:
                 if pid in used_photo_ids:
                     raise RuntimeError(
                         f"[1사진 1사용 위반] 슬라이드 {idx}번이 이미 사용된 photo_id('{pid}')를 재사용하려 했습니다."
